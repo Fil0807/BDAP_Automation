@@ -1,4 +1,4 @@
-"""Run the desktop GUI with ``python -m bdap_app.gui``."""
+#Avvia la GUI desktop con `python -m bdap_app.gui`.
 
 from bdap_app.gui.gui import main
 

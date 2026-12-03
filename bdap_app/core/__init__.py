@@ -1,4 +1,4 @@
-"""Core automation engine for BDAP Excel compilation."""
+#Core automation engine for BDAP Excel compilation.
 
 from .automation import fill_accounting_analysis, format_inserted_data_cells_center
 from .automation_fcde import populate_fcde_sheet, populate_fcde_sheet_in_workbook, read_fcde_percentage_from_workbook

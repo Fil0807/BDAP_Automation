@@ -1,4 +1,4 @@
-"""Orchestrazione dell'automazione a livello di fogli Excel."""
+#Orchestrazione dell'automazione a livello di fogli Excel.
 
 import logging
 import re
@@ -73,29 +73,46 @@ DELEGATED_SOURCE_HANDLERS = {
 IGNORE_ROW_LABEL_TOKENS = {"fonte?", "fonte", "note", "note:"}
 
 
-def extract_row_label(ws, row_idx: int, max_columns: int = 4) -> str:
-    """Estrae l'etichetta testuale descrittiva di una riga contabile.
+#Estrae l'etichetta testuale descrittiva di una riga contabile.
+#Esamina prioritariamente la colonna 3 (C), dove nei template risiede generalmente
+#la descrizione della voce contabile; se vuota o contenente diciture generiche (come 'note' o 'fonte'),
+#scansiona da sinistra a destra le prime ``max_columns`` colonne.
+#Args:
+#ws: Foglio di lavoro OpenPyXL.
+#row_idx: Indice 1-based della riga da ispezionare.
+#max_columns: Numero massimo di colonne iniziali da scansionare (default: 4).
+#ws_max_col: Numero massimo di colonne pre-calcolato (opzionale, evita ricalcoli costosi di ``ws.max_column``).
+#Returns:
+#L'etichetta testuale individuata, ripulita da spazi bianchi, o una stringa vuota.
+def extract_row_label(ws, row_idx: int, max_columns: int = 4, ws_max_col: Optional[int] = None) -> str:
+    cells_dict = getattr(ws, "_cells", None)
+    if cells_dict is not None:
+        cell_c = cells_dict.get((row_idx, 3))
+        val_c = cell_c.value if cell_c is not None else None
+        if isinstance(val_c, str) and val_c.strip():
+            cleaned_c = val_c.strip()
+            if cleaned_c.lower() not in IGNORE_ROW_LABEL_TOKENS:
+                return cleaned_c
 
-    Esamina prioritariamente la colonna 3 (C), dove nei template risiede generalmente
-    la descrizione della voce contabile; se vuota o contenente diciture generiche (come 'note' o 'fonte'),
-    scansiona da sinistra a destra le prime ``max_columns`` colonne.
+        for col_idx in range(1, max_columns + 1):
+            cell = cells_dict.get((row_idx, col_idx))
+            value = cell.value if cell is not None else None
+            if isinstance(value, str) and value.strip():
+                cleaned = value.strip()
+                if cleaned.lower() in IGNORE_ROW_LABEL_TOKENS:
+                    continue
+                return cleaned
+        return ""
 
-    Args:
-        ws: Foglio di lavoro OpenPyXL.
-        row_idx: Indice 1-based della riga da ispezionare.
-        max_columns: Numero massimo di colonne iniziali da scansionare (default: 4).
-
-    Returns:
-        L'etichetta testuale individuata, ripulita da spazi bianchi, o una stringa vuota.
-    """
-    if ws.max_column >= 3:
+    effective_max_col = ws_max_col if ws_max_col is not None else (ws.max_column or 0)
+    if effective_max_col >= 3:
         val_c = ws.cell(row=row_idx, column=3).value
         if isinstance(val_c, str) and val_c.strip():
             cleaned_c = val_c.strip()
             if cleaned_c.lower() not in IGNORE_ROW_LABEL_TOKENS:
                 return cleaned_c
 
-    for col_idx in range(1, min(max_columns, ws.max_column) + 1):
+    for col_idx in range(1, min(max_columns, effective_max_col) + 1):
         value = ws.cell(row=row_idx, column=col_idx).value
         if isinstance(value, str) and value.strip():
             cleaned = value.strip()
@@ -105,22 +122,17 @@ def extract_row_label(ws, row_idx: int, max_columns: int = 4) -> str:
     return ""
 
 
+#Risolve un foglio del rendiconto BDAP a partire dal suo indice 1-based.
+#Converte l'indice (stringa o intero) e restituisce il relativo oggetto Worksheet OpenPyXL.
+#Args:
+#wb_bdap: Oggetto Workbook OpenPyXL del rendiconto BDAP.
+#sheet_idx: Indice del foglio (1-based, es. ``'10'`` per il decimo foglio).
+#Returns:
+#L'oggetto Worksheet OpenPyXL corrispondente.
+#Raises:
+#ValueError: Se l'indice non è numerico intero, oppure è minore di 1 o maggiore del
+#numero totale di fogli presenti nel file.
 def resolve_bdap_sheet(wb_bdap, sheet_idx: str):
-    """Risolve un foglio del rendiconto BDAP a partire dal suo indice 1-based.
-
-    Converte l'indice (stringa o intero) e restituisce il relativo oggetto Worksheet OpenPyXL.
-
-    Args:
-        wb_bdap: Oggetto Workbook OpenPyXL del rendiconto BDAP.
-        sheet_idx: Indice del foglio (1-based, es. ``'10'`` per il decimo foglio).
-
-    Returns:
-        L'oggetto Worksheet OpenPyXL corrispondente.
-
-    Raises:
-        ValueError: Se l'indice non è numerico intero, oppure è minore di 1 o maggiore del
-            numero totale di fogli presenti nel file.
-    """
     try:
         idx = int(sheet_idx)
     except (ValueError, TypeError):
@@ -133,11 +145,15 @@ def resolve_bdap_sheet(wb_bdap, sheet_idx: str):
         idx = int(idx_float)
     if idx < 1 or idx > len(wb_bdap.sheetnames):
         raise ValueError(f"Invalid BDAP sheet index: {idx}. Workbook has {len(wb_bdap.sheetnames)} sheets")
+    prefix = f"{idx} "
+    for name in wb_bdap.sheetnames:
+        if name.strip().startswith(prefix):
+            return wb_bdap[name]
     return wb_bdap[wb_bdap.sheetnames[idx - 1]]
 
 
+#Trova dinamicamente la colonna dell'anno e gestisce il fallback residui.
 def _resolve_dynamic_column(ws_bdap, target_year: int, base_row: int, special_key: Optional[str], start_col: int = 1) -> Optional[int]:
-    """Trova dinamicamente la colonna dell'anno e gestisce il fallback residui."""
     y_col = find_year_column_near_row(ws_bdap, target_year, base_row, start_col=start_col)
     if y_col is not None:
         return y_col
@@ -161,8 +177,8 @@ def _resolve_dynamic_column(ws_bdap, target_year: int, base_row: int, special_ke
     return None
 
 
+#Controlla se ci sono colonne con intestazioni di anni valide vicino alla riga base.
 def _table_has_year_headers(ws_bdap, base_row: int, max_search_rows: int = 6) -> bool:
-    """Controlla se ci sono colonne con intestazioni di anni valide vicino alla riga base."""
     start_row = max(1, base_row - max_search_rows)
     for row_idx in range(start_row, base_row):
         for col_idx in range(1, ws_bdap.max_column + 1):
@@ -171,26 +187,26 @@ def _table_has_year_headers(ws_bdap, base_row: int, max_search_rows: int = 6) ->
     return False
 
 
+#Verifica se l'etichetta richiede solo revisione manuale.
 def _is_manual_review_only_label(normalized_row_label: str) -> bool:
-    """Verifica se l'etichetta richiede solo revisione manuale."""
     for token in MANUAL_REVIEW_ONLY_LABELS:
         if token in normalized_row_label:
             return True
     return False
 
 
+#Risolve la regola di sorgente speciale e restituisce la chiave e la mappatura della sorgente.
 def _resolve_special_source_entry(
     normalized_row_label: str,
     sources: Optional[dict[str, dict]] = None,
     source_hint: Optional[str] = None,
     row_idx: Optional[int] = None,
 ) -> tuple[Optional[str], Optional[dict]]:
-    """Risolve la regola di sorgente speciale e restituisce la chiave e la mappatura della sorgente."""
     if not normalized_row_label:
         return None, None
     mapping_sources = sources or {}
 
-    # Disambiguazione righe omonime (ANTICIPAZIONE TESORERIA e FAL)
+    #Disambiguazione righe omonime (ANTICIPAZIONE TESORERIA e FAL)
     hint_norm = normalize_text(source_hint or "")
     if "anticipazionetesoreria" in normalized_row_label:
         if "questionario" in hint_norm or (row_idx is not None and row_idx == 33):
@@ -223,13 +239,14 @@ def _resolve_special_source_entry(
     if normalized_row_label in mapping_sources:
         return normalized_row_label, mapping_sources[normalized_row_label]
 
+    #Verifica che la chiave di mappatura sia compatibile con il contesto FCDE della riga
     def _source_matches_row_context(key: str) -> bool:
         key_norm = normalize_text(key)
         return "fcde" not in key_norm or "fcde" in normalized_row_label
 
-    # Controllo rapido: se l'etichetta normalizzata contiene 'titolo' seguito da un numero
-    # romano (es. 'titoloiii'), tenta la mappatura diretta a una chiave che codifica il
-    # numero per esteso (es. 'tre') per evitare collisioni con la ricerca fuzzy.
+    #Controllo rapido: se l'etichetta normalizzata contiene 'titolo' seguito da un numero
+    #romano (es. 'titoloiii'), tenta la mappatura diretta a una chiave che codifica il
+    #numero per esteso (es. 'tre') per evitare collisioni con la ricerca fuzzy.
     roman_to_it_quick = {'i': 'uno', 'ii': 'due', 'iii': 'tre', 'iv': 'quattro', 'v': 'cinque'}
     for r in sorted(roman_to_it_quick.keys(), key=len, reverse=True):
         if f"titolo{r}" in normalized_row_label:
@@ -240,9 +257,9 @@ def _resolve_special_source_entry(
                 if word in normalize_text(key) and 'titolo' in normalize_text(key):
                     return key, source
 
-    # 1. Prova a trovare una chiave che sia contenuta nell'etichetta o che contenga l'etichetta (match parziale),
-    # privilegiando le chiavi più lunghe e specifiche per evitare che chiavi corte (es. 'riscossioni')
-    # intercettino etichette più dettagliate (es. '%riscossionisanzionidelcodicedellastrada').
+    #1. Prova a trovare una chiave che sia contenuta nell'etichetta o che contenga l'etichetta (match parziale),
+    #privilegiando le chiavi più lunghe e specifiche per evitare che chiavi corte (es. 'riscossioni')
+    #intercettino etichette più dettagliate (es. '%riscossionisanzionidelcodicedellastrada').
     sorted_items = sorted(mapping_sources.items(), key=lambda item: len(normalize_text(item[0])), reverse=True)
     for key, source in sorted_items:
         if not _source_matches_row_context(key):
@@ -253,7 +270,7 @@ def _resolve_special_source_entry(
         if normalized_row_label in key_norm and len(normalized_row_label) >= 0.65 * len(key_norm):
             return key, source
 
-    # 2. Fallback fuzzy matching con punteggio di similarità e sovrapposizione token, per gestire etichette simili.
+    #2. Fallback fuzzy matching con punteggio di similarità e sovrapposizione token, per gestire etichette simili.
     scores = []
     for key, source in mapping_sources.items():
         if not _source_matches_row_context(key):
@@ -267,20 +284,20 @@ def _resolve_special_source_entry(
     if not scores:
         return None, None
 
-    # Ordina prima per punteggio di similarità, poi per sovrapposizione token, entrambi in ordine decrescente
+    #Ordina prima per punteggio di similarità, poi per sovrapposizione token, entrambi in ordine decrescente
     scores.sort(key=lambda t: (t[0], t[1]), reverse=True)
 
-    # Se ci sono più candidati con lo stesso punteggio e overlap, proviamo a risolvere il pareggio dando priorità a chi ha un numero 
-    # romano che corrisponde a un token nel label. Questo aiuta a distinguere ad esempio "residui attivi titolo III" da "residui attivi titolo I" quando entrambi hanno una buona similarità.
+    #Se ci sono più candidati con lo stesso punteggio e overlap, proviamo a risolvere il pareggio dando priorità a chi ha un numero
+    #romano che corrisponde a un token nell'etichetta. Questo aiuta a distinguere ad esempio "residui attivi titolo III" da "residui attivi titolo I" quando entrambi hanno una buona similarità.
     top_score = scores[0][0]
     top_overlap = scores[0][1]
     tied = [s for s in scores if s[0] == top_score and s[1] == top_overlap]
     chosen_from_tied = None
     if len(tied) > 1:
-        # Rileva i numeri romani per sottostringa nell'etichetta normalizzata (copre casi
-        # come 'titoloiii' dove la tokenizzazione produce un singolo token lungo).
+        #Rileva i numeri romani per sottostringa nell'etichetta normalizzata (copre casi
+        #come 'titoloiii' dove la tokenizzazione produce un singolo token lungo).
         roman_to_it = {'i': 'uno', 'ii': 'due', 'iii': 'tre', 'iv': 'quattro', 'v': 'cinque'}
-        # Privilegia le corrispondenze più lunghe prima (es. 'iii' prima di 'i')
+        #Privilegia le corrispondenze più lunghe prima (es. 'iii' prima di 'i')
         roman_in_label = sorted([r for r in roman_to_it.keys() if r in normalized_row_label], key=len, reverse=True)
         if roman_in_label:
             preferred = None
@@ -298,12 +315,12 @@ def _resolve_special_source_entry(
                 if best_score >= 0.84:
                     chosen_from_tied = (best_key, best_source)
 
-    # Se non abbiamo trovato un vincitore chiaro tra i candidati in parità, ma un numero romano
-    # appare nell'etichetta, permette la selezione di un candidato il cui token numerico scritto
-    # corrisponde al numero romano.
-    # Controlla inoltre i numeri romani come sottostringhe nell'etichetta normalizzata
+    #Se non abbiamo trovato un vincitore chiaro tra i candidati in parità, ma un numero romano
+    #appare nell'etichetta, permette la selezione di un candidato il cui token numerico scritto
+    #corrisponde al numero romano.
+    #Controlla inoltre i numeri romani come sottostringhe nell'etichetta normalizzata
     roman_to_it = {'i': 'uno', 'ii': 'due', 'iii': 'tre', 'iv': 'quattro', 'v': 'cinque'}
-    # Privilegia le corrispondenze più lunghe prima (es. 'iii' prima di 'i')
+    #Privilegia le corrispondenze più lunghe prima (es. 'iii' prima di 'i')
     roman_in_label = sorted([r for r in roman_to_it.keys() if r in normalized_row_label], key=len, reverse=True)
     if roman_in_label:
         best_score_overall = scores[0][0]
@@ -314,8 +331,8 @@ def _resolve_special_source_entry(
                 if word in key_tokens and score >= (best_score_overall - 0.06):
                     if score >= 0.84:
                         return key, source
-    # Se il fallback dei numeri romani non ha prodotto corrispondenze ma in precedenza
-    # era stato identificato un candidato preferito tra quelli in parità, restituiscilo ora.
+    #Se il fallback dei numeri romani non ha prodotto corrispondenze ma in precedenza
+    #era stato identificato un candidato preferito tra quelli in parità, restituiscilo ora.
     if chosen_from_tied is not None:
         return chosen_from_tied
 
@@ -325,17 +342,21 @@ def _resolve_special_source_entry(
     return None, None
 
 
-def _find_sheet_by_name_contains(wb_bdap, token: str):
-    """Trova un worksheet il cui nome contiene il token fornito."""
-    token_norm = normalize_text(token)
-    for name in wb_bdap.sheetnames:
-        if token_norm in normalize_text(name):
-            return wb_bdap[name]
+#Trova un worksheet il cui nome contiene uno dei token forniti (stringa o lista).
+def _find_sheet_by_name_contains(wb_bdap, token):
+    tokens = text_options(token)
+    for item in tokens:
+        token_norm = normalize_text(item)
+        if not token_norm:
+            continue
+        for name in wb_bdap.sheetnames:
+            if token_norm in normalize_text(name):
+                return wb_bdap[name]
     return None
 
 
+#Costruisce le sorgenti utilizzando solo le mappature definite lato Python.
 def _build_special_sources(ws_analysis) -> dict[str, dict]:
-    """Costruisce le sorgenti utilizzando solo le mappature definite lato Python."""
     try:
         from bdap_app.support.default_mappings import TEMPLATE_SOURCES
     except Exception:
@@ -347,13 +368,13 @@ def _build_special_sources(ws_analysis) -> dict[str, dict]:
     return {key: dict(value) for key, value in TEMPLATE_SOURCES.items()}
 
 
+#Indica se la sorgente ha un fallback di calcolo da tentare prima di dichiararla irrisolta.
 def _has_calculation_fallback(source_mapping: dict) -> bool:
-    """Indica se la sorgente ha un fallback di calcolo da tentare prima di dichiararla irrisolta."""
     return any(key in source_mapping for key in ("compute_if_missing", "fallback_ratio_cells"))
 
 
+#Adjust cell reference to use a different row number.
 def _adjust_cell_ref_to_row(cell_ref: str, target_row: int) -> str:
-    """Adjust cell reference to use a different row number."""
     if not cell_ref:
         return cell_ref
     match = re.match(r"([A-Z]+)(\d+)", cell_ref.upper())
@@ -363,8 +384,8 @@ def _adjust_cell_ref_to_row(cell_ref: str, target_row: int) -> str:
     return cell_ref
 
 
+#Estrae foglio, offset di riga e offset di colonna dal pattern di formula SCARTO/OFFSET.
 def _resolve_scarto_formula_reference(formula: str) -> Optional[tuple[str, int, int]]:
-    """Extract sheet, row offset and col offset from SCARTO/OFFSET formula pattern."""
     if not isinstance(formula, str):
         return None
 
@@ -394,6 +415,30 @@ def _resolve_scarto_formula_reference(formula: str) -> Optional[tuple[str, int, 
     return sheet_name, target_row, target_col
 
 
+#Compila la colonna dell'anno specificato nel foglio di analisi contabile.
+#Scansiona tutte le righe del foglio ``analysis_sheet``:
+#* Estrae l'etichetta contabile tramite :func:`extract_row_label`;
+#* Consulta :data:`bdap_app.support.default_mappings.TEMPLATE_SOURCES`;
+#* Se la riga appartiene a un gestore delegato (questionario, debiti, indicatori), richiama la relativa routine;
+#* Altrimenti risolve deterministica o euristicamente il valore dal rendiconto BDAP;
+#* Formatta il valore numerico secondo lo standard italiano (:func:`format_value_italian`);
+#* Applica il commento di tracciabilità con i dettagli della cella BDAP sorgente.
+#Args:
+#analysis_path: Percorso del file Excel di analisi (o template) da compilare.
+#bdap_path: Percorso del file Excel BDAP per l'anno specificato (può essere ``None`` se ``clear_when_missing=True``).
+#output_path: Percorso in cui salvare il file compilato.
+#year: Anno contabile da popolare.
+#analysis_sheet: Nome del foglio da compilare (predefinito: ``"analisi contabile"``).
+#reference_year: Anno opzionale da cui dedurre la struttura delle colonne.
+#clear_when_missing: Se ``True``, cancella i valori delle celle target se il file BDAP manca.
+#keep_source_reference: Se ``True``, inserisce i commenti di tracciabilità sulle celle.
+#progress: Callback opzionale ``(current_row, total_rows)`` per notificare l'avanzamento.
+#Returns:
+#Tupla ``(updated_rows, unresolved_references)`` con il numero di celle scritte
+#e il numero di riferimenti non risolti.
+#Raises:
+#ValueError: Se ``bdap_path`` è ``None`` e ``clear_when_missing`` è ``False``,
+#oppure se la colonna dell'anno non viene individuata nel foglio.
 def fill_accounting_analysis(
     analysis_path: Path,
     bdap_path: Optional[Path],
@@ -404,46 +449,25 @@ def fill_accounting_analysis(
     clear_when_missing: bool = False,
     keep_source_reference: bool = True,
     progress: Optional[Callable[[int, int], None]] = None,
+    wb_analysis=None,
+    wb_bdap=None,
+    questionario_workbook_cache: Optional[dict[str, tuple[object, object]]] = None,
 ) -> tuple[int, int]:
-    """Compila la colonna dell'anno specificato nel foglio di analisi contabile.
-
-    Scansiona tutte le righe del foglio ``analysis_sheet``:
-
-    * Estrae l'etichetta contabile tramite :func:`extract_row_label`;
-    * Consulta :data:`bdap_app.support.default_mappings.TEMPLATE_SOURCES`;
-    * Se la riga appartiene a un gestore delegato (questionario, debiti, indicatori), richiama la relativa routine;
-    * Altrimenti risolve deterministica o euristicamente il valore dal rendiconto BDAP;
-    * Formatta il valore numerico secondo lo standard italiano (:func:`format_value_italian`);
-    * Applica il commento di tracciabilità con i dettagli della cella BDAP sorgente.
-
-    Args:
-        analysis_path: Percorso del file Excel di analisi (o template) da compilare.
-        bdap_path: Percorso del file Excel BDAP per l'anno specificato (può essere ``None`` se ``clear_when_missing=True``).
-        output_path: Percorso in cui salvare il file compilato.
-        year: Anno contabile da popolare.
-        analysis_sheet: Nome del foglio da compilare (predefinito: ``"analisi contabile"``).
-        reference_year: Anno opzionale da cui dedurre la struttura delle colonne.
-        clear_when_missing: Se ``True``, cancella i valori delle celle target se il file BDAP manca.
-        keep_source_reference: Se ``True``, inserisce i commenti di tracciabilità sulle celle.
-        progress: Callback opzionale ``(current_row, total_rows)`` per notificare l'avanzamento.
-
-    Returns:
-        Tupla ``(updated_rows, unresolved_references)`` con il numero di celle scritte
-        e il numero di riferimenti non risolti.
-
-    Raises:
-        ValueError: Se ``bdap_path`` è ``None`` e ``clear_when_missing`` è ``False``,
-            oppure se la colonna dell'anno non viene individuata nel foglio.
-    """
-    wb_analysis = load_workbook(analysis_path) # Template di analisi contabile
-    wb_bdap = None
+    owns_analysis_wb = wb_analysis is None
+    if owns_analysis_wb:
+        wb_analysis = load_workbook(analysis_path) #Template di analisi contabile
+    owns_bdap_wb = False
     if not clear_when_missing:
         if bdap_path is None:
             raise ValueError("bdap_path is required unless clear_when_missing=True")
-        wb_bdap = load_workbook(bdap_path, data_only=True)
+        if wb_bdap is None:
+            wb_bdap = load_workbook(bdap_path, data_only=True)
+            owns_bdap_wb = True
+    else:
+        wb_bdap = None
 
-    ws_analysis = find_sheet(wb_analysis, analysis_sheet) # Foglio di analisi contabile
-    year_col = find_year_column(ws_analysis, year) # Colonna dell'anno da popolare nel foglio di analisi contabile
+    ws_analysis = find_sheet(wb_analysis, analysis_sheet) #Foglio di analisi contabile
+    year_col = find_year_column(ws_analysis, year) #Colonna dell'anno da popolare nel foglio di analisi contabile
     if year_col is None:
         raise ValueError(f"Year column {year} not found in sheet '{analysis_sheet}'")
 
@@ -465,8 +489,11 @@ def fill_accounting_analysis(
     wb_questionario = None
     wb_questionario_formula = None
     wb_indicatori = None
-    questionario_workbook_cache: dict[str, tuple[object, object]] = {}
+    owns_questionario_cache = questionario_workbook_cache is None
+    if owns_questionario_cache:
+        questionario_workbook_cache = {}
 
+    #Pulisce la cella e registra il riferimento come non risolto con la relativa motivazione
     def mark_unresolved(target_cell, reason: str) -> None:
         nonlocal unresolved_references
         target_cell.value = None
@@ -474,8 +501,14 @@ def fill_accounting_analysis(
         unresolved_references += 1
         unresolved_by_reason[reason] = unresolved_by_reason.get(reason, 0) + 1
 
-    max_row = ws_analysis.max_row or 0
-    progress_interval = max(1, max_row // 100) if max_row else 1
+    cells_dict = getattr(ws_analysis, "_cells", None)
+    if cells_dict:
+        nonempty_rows = [r for (r, _c), cell in cells_dict.items() if cell.value is not None]
+        max_row = max(nonempty_rows) if nonempty_rows else 0
+    else:
+        max_row = ws_analysis.max_row or 0
+    ws_analysis_max_col = ws_analysis.max_column or 0
+    progress_interval = max(1, max_row // 20) if max_row else 1
     if progress is not None:
         progress(0, max_row)
 
@@ -485,23 +518,36 @@ def fill_accounting_analysis(
         ):
             progress(row_idx, max_row)
 
-        target_cell = ws_analysis.cell(row=row_idx, column=year_col)
-        if isinstance(target_cell, MergedCell):
-            continue
-        
-        reference_text = ws_analysis.cell(row=row_idx, column=reference_col).value
-        row_label = extract_row_label(ws_analysis, row_idx)
+        row_label = extract_row_label(ws_analysis, row_idx, ws_max_col=ws_analysis_max_col)
         normalized_row_label = normalize_text(row_label)
-        fonte_dati_val = ws_analysis.cell(row=row_idx, column=11).value if ws_analysis.max_column >= 11 else None
+
+        if cells_dict is not None:
+            ref_cell = cells_dict.get((row_idx, reference_col))
+            reference_text = ref_cell.value if ref_cell is not None else None
+            tgt_existing = cells_dict.get((row_idx, year_col))
+            tgt_val = tgt_existing.value if tgt_existing is not None else None
+        else:
+            reference_text = ws_analysis.cell(row=row_idx, column=reference_col).value
+            tgt_val = ws_analysis.cell(row=row_idx, column=year_col).value
 
         parsed = parse_reference(reference_text)
         if not parsed:
-            parsed = parse_reference(target_cell.value)
+            parsed = parse_reference(tgt_val)
 
         if not normalized_row_label and not parsed:
             continue
         if row_idx == 1 and normalized_row_label in {"voce", "anno", "descrizione", "riferimento", "label"}:
             continue
+
+        target_cell = ws_analysis.cell(row=row_idx, column=year_col)
+        if isinstance(target_cell, MergedCell):
+            continue
+
+        if cells_dict is not None:
+            fonte_cell = cells_dict.get((row_idx, 11))
+            fonte_dati_val = fonte_cell.value if fonte_cell is not None else None
+        else:
+            fonte_dati_val = ws_analysis.cell(row=row_idx, column=11).value if ws_analysis_max_col >= 11 else None
 
         special_key, special_source = _resolve_special_source_entry(
             normalized_row_label,
@@ -512,13 +558,13 @@ def fill_accounting_analysis(
         use_special_source = special_source is not None
         source_workbook = normalize_text(special_source.get("source_workbook", "rendiconto")) if use_special_source else "rendiconto"
 
-        # Flusso da diagramma: senza mapping deterministico e senza riferimento BDAP esplicito
-        # la riga non viene compilata automaticamente.
+        #Flusso da diagramma: senza mapping deterministico e senza riferimento BDAP esplicito
+        #la riga non viene compilata automaticamente.
         if not use_special_source and parsed is None:
             continue
 
-        # Flusso da diagramma: le righe da relazione non vengono risolte automaticamente.
-        # La cella resta vuota e il caso viene contato tra gli unresolved.
+        #Flusso da diagramma: le righe da relazione non vengono risolte automaticamente.
+        #La cella resta vuota e il caso viene contato tra gli unresolved.
         if use_special_source and source_workbook == "relazione":
             handled, delta_rows, _, _, _, _ = process_relazione_row(
                 target_cell,
@@ -540,7 +586,7 @@ def fill_accounting_analysis(
         sheet_token = parsed[0] if parsed else None
 
         try:
-            # Se siamo in modalità clear_when_missing, non tentiamo di risolvere nulla e cancelliamo direttamente il valore
+            #Se siamo in modalità clear_when_missing, non tentiamo di risolvere nulla e cancelliamo direttamente il valore
             if clear_when_missing: 
                 target_cell.value = None
                 updated_rows += 1
@@ -571,7 +617,7 @@ def fill_accounting_analysis(
                         **handler_kwargs,
                     )
 
-                    # memorizza le cartelle di lavoro individuate per la chiusura finale
+                    #Memorizza le cartelle di lavoro individuate per la chiusura finale
                     if source_workbook == "questionario" and wb_x is not None:
                         wb_questionario = wb_x
                         wb_questionario_formula = wb_x_formula
@@ -720,14 +766,14 @@ def fill_accounting_analysis(
 
                     expected_label_cfg = special_source.get("expected_label")
 
-                    # Se sum_cells contiene solo la la colonna:
+                    #Se sum_cells contiene solo la colonna:
                     sum_cells_cfg = list(special_source.get("sum_cells", []))
                     last_matched_text = ""
                     col_only = [c for c in sum_cells_cfg if isinstance(c, str) and re.match(r'^[A-Za-z]+$', c.strip())]
                     if col_only:
                         for col_letter in col_only:
                             col_idx = column_index_from_string(col_letter.upper())
-                            # scansiona le righe alla ricerca dell'etichetta
+                            #Scansiona le righe alla ricerca dell'etichetta
                             for r in range(1, ws_bdap_src.max_row + 1):
                                 row_text = ""
                                 max_check_cols = min(6, ws_bdap_src.max_column)
@@ -759,7 +805,7 @@ def fill_accounting_analysis(
                         value = total if found_any else None
                         actual_cell_ref = last_ref
                     else:
-                        # Lista o tupla
+                        #Lista o tupla
                         if isinstance(expected_label_cfg, (list, tuple)):
                             labels = list(expected_label_cfg)
                             sum_cells = sum_cells_cfg
@@ -800,7 +846,7 @@ def fill_accounting_analysis(
                         actual_cell_ref = last_ref
 
                 elif special_key == "fcdeinrapportoaresiduiattivi":
-                    # Il valore viene già risolto dal foglio FCDE compilato prima dell'analisi.
+                    #Il valore viene già risolto dal foglio FCDE compilato prima dell'analisi.
                     pass
                 
                 elif "display_refs" in special_source:
@@ -834,8 +880,8 @@ def fill_accounting_analysis(
                             if found_title_row is not None:
                                 target_row = found_title_row
 
-                            # Se la mappatura fornisce un year_cell_ref esplicito (anche come lista),
-                            # usalo prioritariamente per risolvere la colonna dell'anno.
+                            #Se la mappatura fornisce un year_cell_ref esplicito (anche come lista),
+                            #usalo prioritariamente per risolvere la colonna dell'anno.
                             y_col = None
                             if not use_static_refs and "year_cell_ref" in special_source:
                                 refs = special_source["year_cell_ref"]
@@ -864,18 +910,18 @@ def fill_accounting_analysis(
                                 candidate = year_cell.value
                                 candidate_ref = year_cell.coordinate
                             else:
-                                # Se non è stato possibile risolvere una colonna anno esplicita, tenta un
-                                # fallback conservativo: leggi il `cell_ref` statico di base
-                                # (senza offset). Questo aiuta quando file del questionario meno recenti
-                                # memorizzano i valori in colonne fisse senza una chiara intestazione anno
-                                # ed evita di lasciare il target vuoto per anni come il 2021.
+                                #Se non è stato possibile risolvere una colonna anno esplicita, tenta un
+                                #fallback conservativo: leggi il `cell_ref` statico di base
+                                #(senza offset). Questo aiuta quando file del questionario meno recenti
+                                #memorizzano i valori in colonne fisse senza una chiara intestazione anno
+                                #ed evita di lasciare il target vuoto per anni come il 2021.
                                 try:
                                     actual_ref = f"{get_column_letter(base_col)}{target_row}" if base_col else cell_ref
                                     candidate, candidate_ref = find_bdap_value_with_fallback(ws_bdap_src, actual_ref, max_offset=0)
                                 except Exception:
-                                    # Se anche il fallback fallisce, contrassegna come interrotto solo quando
-                                    # la tabella contiene effettivamente intestazioni di anno (per evitare
-                                    # di mascherare situazioni reali di anni mancanti).
+                                    #Se anche il fallback fallisce, contrassegna come interrotto solo quando
+                                    #la tabella contiene effettivamente intestazioni di anno (per evitare
+                                    #di mascherare situazioni reali di anni mancanti).
                                     if "year_cell_ref" in special_source or _table_has_year_headers(ws_bdap_src, base_row):
                                         year_aborted = True
                                     else:
@@ -885,7 +931,7 @@ def fill_accounting_analysis(
                         logger.debug(
                             f"display_refs: title={title}, cell_ref={cell_ref}, candidate={candidate}, candidate_ref={candidate_ref}, year_aborted={year_aborted}"
                         )
-                        # Includi sempre la riga del titolo; mancante o interrotto -> mostra 0
+                        #Includi sempre la riga del titolo; mancante o interrotto -> mostra 0
                         if year_aborted:
                             num_val = Decimal('0')
                             last_refs.append(cell_ref)
@@ -920,7 +966,7 @@ def fill_accounting_analysis(
                             source_descr_override += " * 100"
                 
                 elif "cell_refs" in special_source and "cell_ref" not in special_source:
-                    # Caso: solo cell_refs (senza cell_ref), come anticipazionetesoreria
+                    #Caso: solo cell_refs (senza cell_ref), come anticipazionetesoreria
                     row_tol = max(0, _coerce_int_or_default(special_source.get("row_tolerance", 1), 1))
                     expected_label = str(special_source.get("expected_label", "")).strip()
                     label_check_cells = special_source.get("label_check_cells")
@@ -931,10 +977,10 @@ def fill_accounting_analysis(
                         label_found_idx = None
                         target_norm = normalize_text(expected_label)
                         
-                        # Cerca quale label_check_cell contiene l'etichetta
+                        #Cerca quale label_check_cell contiene l'etichetta
                         for idx, check_cell_ref in enumerate(label_check_cells_list):
                             try:
-                                # Gestisce la notazione di intervallo come 'A25:C25'
+                                #Gestisce la notazione di intervallo come 'A25:C25'
                                 if ':' in str(check_cell_ref):
                                     parts = str(check_cell_ref).split(':')
                                     check_cell_ref = parts[0]
@@ -956,7 +1002,7 @@ def fill_accounting_analysis(
                             except Exception:
                                 continue
                         
-                        # Se trovato, leggi da cell_refs[indice]
+                        #Se trovato, leggi da cell_refs[indice]
                         if label_found_idx is not None and label_found_idx < len(cell_refs):
                             value_cell_ref = cell_refs[label_found_idx]
                             value, actual_cell_ref = find_bdap_value_with_fallback(
@@ -965,7 +1011,7 @@ def fill_accounting_analysis(
                                 max_offset=row_tol
                             )
                         else:
-                            # Se non trovato, fallback: prova prima cella in cell_refs
+                            #Se non trovato, fallback: prova prima cella in cell_refs
                             if cell_refs:
                                 value, actual_cell_ref = find_bdap_value_with_fallback(
                                     ws_bdap_src,
@@ -1009,7 +1055,7 @@ def fill_accounting_analysis(
 
                     if expected_labels:
                         if check_year_in_label:
-                            # Logica esatta richiesta dall'utente: cerca l'etichetta E controlla che contenga l'anno
+                            #Logica esatta richiesta dall'utente: cerca l'etichetta E controlla che contenga l'anno
                             found_match = False
                             for base_ref in candidate_base_refs:
                                 match = re.match(r"([A-Z]+)(\d+)", str(base_ref).upper())
@@ -1025,13 +1071,13 @@ def fill_accounting_analysis(
                                         continue
 
                                     row_text = ""
-                                    # Leggiamo il testo presente nelle celle delle etichette (es. A, B, C)
+                                    #Leggiamo il testo presente nelle celle delle etichette (es. A, B, C)
                                     for c_idx in range(1, 6):
                                         val = ws_bdap_src.cell(row=curr_row, column=c_idx).value
                                         if isinstance(val, str):
                                             row_text += val.lower() + " "
 
-                                    # Controlla se la frase base esiste E se l'anno (es. "2024") e' nella stessa frase
+                                    #Controlla se la frase base esiste e se l'anno (es. "2024") è nella stessa frase
                                     if any(normalize_text(label) in normalize_text(row_text) for label in expected_labels) and str(year) in row_text:
                                         val_cell = ws_bdap_src.cell(row=curr_row, column=b_col_idx)
                                         value = val_cell.value
@@ -1063,8 +1109,8 @@ def fill_accounting_analysis(
                                     break
                     
                     if expected_labels and value is None:
-                        # La label attesa valida la riga quando possibile, ma non deve
-                        # impedire l'uso della cella deterministica del mapping.
+                        #La label attesa valida la riga quando possibile, ma non deve
+                        #impedire l'uso della cella deterministica del mapping.
                         pass
 
                     if value is None and not special_source.get("only_fill_if_found", False):
@@ -1123,12 +1169,12 @@ def fill_accounting_analysis(
                         mark_unresolved(target_cell, f"No value found for {special_key or row_label}")
                     continue
 
-                # Rispetta il flag percentuale e il flag booleano si/no nella mappatura sorgente
+                #Rispetta il flag percentuale e il flag booleano sì/no nella mappatura sorgente
                 percent_flag = bool(special_source.get("is_percentage", False))
                 yes_no_flag = bool(special_source.get("is_boolean_yes_no", False))
                 formatted_value = format_value_italian(value, percent=percent_flag, boolean_yes_no=yes_no_flag)
                 target_cell.value = formatted_value
-                # Se è stato scritto un valore multiriga da display_refs, abilita wrapText per visualizzarlo
+                #Se è stato scritto un valore multiriga da display_refs, abilita wrapText per visualizzarlo
                 try:
                     if display_refs_handled:
                         target_cell.alignment = Alignment(wrapText=True)
@@ -1228,42 +1274,42 @@ def fill_accounting_analysis(
         for reason, count in sorted(unresolved_by_reason.items(), key=lambda item: item[1], reverse=True):
             logger.info("- %s -> %s", reason, count)
 
-    fix_all_comments_in_workbook(wb_analysis)
-    wb_analysis.save(output_path)
-    closed_workbook_ids = set()
-    for wb_data, wb_formula in questionario_workbook_cache.values():
-        for workbook in (wb_data, wb_formula):
-            if workbook is not None and id(workbook) not in closed_workbook_ids:
-                workbook.close()
-                closed_workbook_ids.add(id(workbook))
-    if wb_questionario is not None and id(wb_questionario) not in closed_workbook_ids:
-        wb_questionario.close()
-        closed_workbook_ids.add(id(wb_questionario))
-    if wb_questionario_formula is not None and id(wb_questionario_formula) not in closed_workbook_ids:
-        wb_questionario_formula.close()
-        closed_workbook_ids.add(id(wb_questionario_formula))
+    if owns_analysis_wb:
+        fix_all_comments_in_workbook(wb_analysis)
+        wb_analysis.save(output_path)
+    if owns_questionario_cache:
+        closed_workbook_ids = set()
+        for wb_data, wb_formula in questionario_workbook_cache.values():
+            for workbook in (wb_data, wb_formula):
+                if workbook is not None and id(workbook) not in closed_workbook_ids:
+                    workbook.close()
+                    closed_workbook_ids.add(id(workbook))
+        if wb_questionario is not None and id(wb_questionario) not in closed_workbook_ids:
+            wb_questionario.close()
+            closed_workbook_ids.add(id(wb_questionario))
+        if wb_questionario_formula is not None and id(wb_questionario_formula) not in closed_workbook_ids:
+            wb_questionario_formula.close()
+            closed_workbook_ids.add(id(wb_questionario_formula))
     if wb_indicatori is not None:
         wb_indicatori.close()
-    if wb_bdap is not None:
+    if owns_bdap_wb and wb_bdap is not None:
         wb_bdap.close()
-    wb_analysis.close()
+    if owns_analysis_wb:
+        wb_analysis.close()
     return updated_rows, unresolved_references
 
 
+#Formatta tutte le celle dei dati compilati con allineamento centrato sia orizzontale che verticale.
+#Individua le colonne degli anni nelle intestazioni (es. 2020..2026) e applica
+#l'allineamento centrato mantenendo inalterata l'eventuale proprietà di a capo automatico
+#(wrap_text). Esclude fogli di solo testo come ``MAPPATURE BDAP`` o ``CONTROLLI-POST``.
+#Args:
+#workbook_or_path: Percorso del file Excel :class:`pathlib.Path` o stringa, oppure istanza :class:`openpyxl.Workbook`.
+#log: Funzione facoltativa per registrare messaggi informativi sul numero di celle formattate.
 def format_inserted_data_cells_center(
     workbook_or_path: Union[str, Path, object],
     log: Optional[Callable[[str], None]] = None,
 ) -> None:
-    """Formatta tutte le celle dei dati compilati con allineamento centrato sia orizzontale che verticale.
-
-    Individua le colonne degli anni nelle intestazioni (es. 2020..2026) e applica
-    l'allineamento centrato mantenendo inalterata l'eventuale proprietà di a capo automatico
-    (wrap_text). Esclude fogli di solo testo come ``MAPPATURE BDAP`` o ``CONTROLLI-POST``.
-
-    Args:
-        workbook_or_path: Percorso del file Excel :class:`pathlib.Path` o stringa, oppure istanza :class:`openpyxl.Workbook`.
-        log: Funzione facoltativa per registrare messaggi informativi sul numero di celle formattate.
-    """
     should_save = False
     if isinstance(workbook_or_path, (str, Path)):
         wb = load_workbook(workbook_or_path)
@@ -1274,6 +1320,7 @@ def format_inserted_data_cells_center(
         save_path = None
 
     try:
+        #Applica l'allineamento centrato verticale e orizzontale alla cella preservando wrap_text
         def _format_cell_center(cell) -> None:
             if isinstance(cell, MergedCell):
                 return
@@ -1287,13 +1334,23 @@ def format_inserted_data_cells_center(
             if norm_name in ("mappaturebdap", "controllipost"):
                 continue
 
-            # 1. Rileva colonne per anno (ANALISI CONTABILE, FCDE, Piano Indicatori, ecc.)
+            ws_cells = getattr(ws, "_cells", None)
+            if ws_cells:
+                populated_rows = sorted({r for (r, c), cell in ws_cells.items() if c <= 25 and cell.value is not None})
+                ws_max_row = populated_rows[-1] if populated_rows else 1
+                ws_max_col = max((c for (_r, c), cell in ws_cells.items() if cell.value is not None), default=1)
+            else:
+                populated_rows = None
+                ws_max_row = ws.max_row or 1
+                ws_max_col = ws.max_column or 1
+
+            #1. Rileva colonne per anno (ANALISI CONTABILE, FCDE, Piano Indicatori, ecc.)
             r_hdr = None
             year_cols: list[int] = []
-            for r in range(1, min(ws.max_row or 1, 6) + 1):
+            for r in range(1, min(ws_max_row, 6) + 1):
                 cols: list[int] = []
-                for c in range(1, (ws.max_column or 1) + 1):
-                    val = ws.cell(row=r, column=c).value
+                for c in range(1, ws_max_col + 1):
+                    val = ws_cells[(r, c)].value if (ws_cells is not None and (r, c) in ws_cells) else (None if ws_cells is not None else ws.cell(row=r, column=c).value)
                     y = _coerce_year_value(val)
                     if y is not None and 2000 <= y <= 2099:
                         cols.append(c)
@@ -1304,14 +1361,19 @@ def format_inserted_data_cells_center(
 
             if r_hdr is not None and year_cols:
                 sheet_formatted = 0
-                for r in range(r_hdr + 1, (ws.max_row or 1) + 1):
-                    # Controlla se la riga ha contenuto utile (esclude righe vuote in fondo al foglio)
-                    row_has_content = any(
-                        ws.cell(row=r, column=c).value is not None
-                        for c in range(1, min(ws.max_column or 1, 25) + 1)
-                    )
-                    if not row_has_content:
-                        continue
+                rows_to_format = (
+                    [r for r in populated_rows if r > r_hdr]
+                    if populated_rows is not None
+                    else range(r_hdr + 1, ws_max_row + 1)
+                )
+                for r in rows_to_format:
+                    if populated_rows is None:
+                        row_has_content = any(
+                            ws.cell(row=r, column=c).value is not None
+                            for c in range(1, min(ws_max_col, 25) + 1)
+                        )
+                        if not row_has_content:
+                            continue
                     for c in year_cols:
                         cell = ws.cell(row=r, column=c)
                         _format_cell_center(cell)
@@ -1320,21 +1382,21 @@ def format_inserted_data_cells_center(
                 if log and sheet_formatted > 0:
                     log(f"Foglio '{sname}': formattate {sheet_formatted} celle dati al centro.")
 
-            # 2. Gestione specifica foglio ANAGRAFICA
+            #2. Gestione specifica foglio ANAGRAFICA
             elif "anagrafica" in norm_name:
                 sheet_formatted = 0
-                # Sezione 1: Dati generali dell'ente (colonna C, valori)
-                for r in range(5, min(ws.max_row or 1, 11) + 1):
+                #Sezione 1: Dati generali dell'ente (colonna C, valori)
+                for r in range(5, min(ws_max_row, 11) + 1):
                     cell = ws.cell(row=r, column=3)
                     if cell.value is not None:
                         _format_cell_center(cell)
                         sheet_formatted += 1
-                # Sezioni 2 e 3: Tabelle per esercizio
-                for r in range(12, (ws.max_row or 1) + 1):
+                #Sezioni 2 e 3: Tabelle per esercizio
+                for r in range(12, ws_max_row + 1):
                     val_b = ws.cell(row=r, column=2).value
                     y = _coerce_year_value(val_b)
                     if y is not None and 2000 <= y <= 2099:
-                        for c in range(2, min(ws.max_column or 1, 9) + 1):
+                        for c in range(2, min(ws_max_col, 9) + 1):
                             cell = ws.cell(row=r, column=c)
                             if cell.value is not None:
                                 _format_cell_center(cell)

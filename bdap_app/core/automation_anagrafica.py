@@ -1,4 +1,4 @@
-"""Compilazione del foglio ANAGRAFICA a partire dai questionari del rendiconto."""
+#Compilazione del foglio ANAGRAFICA a partire dai questionari del rendiconto.
 
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ logger = logging.getLogger(__name__)
 ANAGRAFICA_SHEET_NAME = "ANAGRAFICA"
 
 
+#Tenta di convertire una stringa di data italiana (GG/MM/AAAA) in datetime.
 def _parse_italian_date(date_str: Optional[str]) -> Optional[datetime]:
-    """Tenta di convertire una stringa di data italiana (GG/MM/AAAA) in datetime."""
     if not date_str or not isinstance(date_str, str):
         return None
     cleaned = date_str.strip()
@@ -29,23 +29,21 @@ def _parse_italian_date(date_str: Optional[str]) -> Optional[datetime]:
     return None
 
 
-def extract_anagrafica_from_questionario(q_path: Path) -> dict:
-    """Estrae i dati anagrafici, istituzionali e di approvazione da un file questionario Excel.
-
-    Ispeziona i fogli ``ANAGRAFICA`` o ``SCHEDA_ANAGRAFICA`` unitamente al foglio ``DATI``
-    risolvendo eventuali formule di scarto (``OFFSET``/``SCARTO``) tipiche dei modelli Corte dei Conti.
-    Estrae denominazione ente, codice fiscale, sindaco, segretario, revisori, estremi delibera e verbali.
-
-    Args:
-        q_path: Percorso del file Excel di questionario (:class:`pathlib.Path`).
-
-    Returns:
-        Dizionario contenente le coppie chiave-valore anagrafiche individuate.
-    """
+#Estrae i dati anagrafici, istituzionali e di approvazione da un file questionario Excel.
+#Ispeziona i fogli ``ANAGRAFICA`` o ``SCHEDA_ANAGRAFICA`` unitamente al foglio ``DATI``
+#risolvendo eventuali formule di scarto (``OFFSET``/``SCARTO``) tipiche dei modelli Corte dei Conti.
+#Estrae denominazione ente, codice fiscale, sindaco, segretario, revisori, estremi delibera e verbali.
+#Args:
+#q_path: Percorso del file Excel di questionario (:class:`pathlib.Path`).
+#wb_formula: Workbook già caricato con ``data_only=False`` (opzionale, evita il ricaricamento).
+#Returns:
+#Dizionario contenente le coppie chiave-valore anagrafiche individuate.
+def extract_anagrafica_from_questionario(q_path: Path, wb_formula=None) -> dict:
     if not q_path.exists():
         return {}
 
-    wb = openpyxl.load_workbook(q_path, data_only=False)
+    owns_wb = wb_formula is None
+    wb = openpyxl.load_workbook(q_path, data_only=False) if owns_wb else wb_formula
     sheetname = None
     for s in wb.sheetnames:
         if "ANAGRAFICA" in s.upper() or "SCHEDA_ANAGRAFICA" in s.upper():
@@ -57,8 +55,10 @@ def extract_anagrafica_from_questionario(q_path: Path) -> dict:
 
     if sheetname and ws_dati:
         ws = wb[sheetname]
-        for r in range(1, min(40, ws.max_row + 1)):
-            for c in range(1, min(12, ws.max_column + 1)):
+        ws_max_row = min(40, ws.max_row + 1)
+        ws_max_col = min(12, ws.max_column + 1)
+        for r in range(1, ws_max_row):
+            for c in range(1, ws_max_col):
                 v = ws.cell(r, c).value
                 if isinstance(v, str) and ("OFFSET(" in v.upper() or "SCARTO(" in v.upper()):
                     m = re.search(r"(?:OFFSET|SCARTO)\([^,]+,(\d+),(\d+)\)", v, re.I)
@@ -77,7 +77,7 @@ def extract_anagrafica_from_questionario(q_path: Path) -> dict:
                         if label:
                             res[label] = dati_val
 
-    # Leggi o integra direttamente dai metadata/header di DATI
+    #Leggi o integra direttamente dai metadata/header di DATI
     if ws_dati:
         header_map: dict[str, object] = {}
         for c in range(1, ws_dati.max_column + 1):
@@ -85,7 +85,7 @@ def extract_anagrafica_from_questionario(q_path: Path) -> dict:
             if h:
                 header_map[str(h).strip()] = ws_dati.cell(2, c).value
 
-        # Ente
+        #Ente
         if not res.get("denominazione"):
             res["denominazione"] = header_map.get("firstname") or header_map.get("S1INFENTE[EnteX]")
         if not res.get("codice fiscale dell'ente:"):
@@ -99,19 +99,19 @@ def extract_anagrafica_from_questionario(q_path: Path) -> dict:
         if not res.get("popolazione"):
             res["popolazione"] = header_map.get("attribute_2") or header_map.get("S1INFPOP")
 
-        # Delibera rendiconto
+        #Delibera rendiconto
         if not res.get("deliberazione n."):
             res["deliberazione n."] = header_map.get("S1INF40A[Verb]")
         if not res.get("deliberazione data"):
             res["deliberazione data"] = header_map.get("S1INF40A[Data]")
 
-        # Verbale revisore
+        #Verbale revisore
         if not res.get("verbale n."):
             res["verbale n."] = header_map.get("S1INF30[Verb]")
         if not res.get("verbale data"):
             res["verbale data"] = header_map.get("S1INF30[Data]")
 
-        # Dati Revisore
+        #Dati Revisore
         if not res.get("nome:"):
             res["nome:"] = header_map.get("INF20ANAREF[Nome]") or header_map.get("S1INF20[Nom]")
         if not res.get("cognome:"):
@@ -121,50 +121,58 @@ def extract_anagrafica_from_questionario(q_path: Path) -> dict:
         if not res.get("indirizzo mail:"):
             res["indirizzo mail:"] = header_map.get("INF20ANAREF[Posta]") or header_map.get("S1INF20[Post]")
 
-    wb.close()
+    if owns_wb:
+        wb.close()
     return res
 
 
+#Compila il foglio ANAGRAFICA nel workbook di output utilizzando i questionari annuali.
+#Popola tre sezioni distinte:
+#1. **Dati Generali Ente** (denominazione, codice fiscale, provincia, regione, popolazione);
+#2. **Estremi Deliberazione Rendiconto** (numero delibera, data e calcolo automatico della tempestività rispetto alla scadenza di legge del 30 aprile);
+#3. **Relazione Organo di Revisione** (numero verbale, data, nominativo revisore, codice fiscale ed e-mail).
+#Args:
+#workbook_path: Percorso del file Excel di output :class:`pathlib.Path`.
+#questionario_files_by_year: Mappa ``{anno: percorso_file_questionario}``.
+#log: Callback facoltativo per registrare i messaggi di avanzamento.
+#Returns:
+#``True`` se il foglio è stato popolato con successo, altrimenti ``False``.
 def populate_anagrafica_sheet(
     workbook_path: Path,
     questionario_files_by_year: dict[int, Path],
     log: Optional[Callable[[str], None]] = None,
+    wb_analysis=None,
+    questionario_workbook_cache: Optional[dict[str, tuple[object, object]]] = None,
 ) -> bool:
-    """Compila il foglio ANAGRAFICA nel workbook di output utilizzando i questionari annuali.
-
-    Popola tre sezioni distinte:
-
-    1. **Dati Generali Ente** (denominazione, codice fiscale, provincia, regione, popolazione);
-    2. **Estremi Deliberazione Rendiconto** (numero delibera, data e calcolo automatico della tempestività rispetto alla scadenza di legge del 30 aprile);
-    3. **Relazione Organo di Revisione** (numero verbale, data, nominativo revisore, codice fiscale ed e-mail).
-
-    Args:
-        workbook_path: Percorso del file Excel di output :class:`pathlib.Path`.
-        questionario_files_by_year: Mappa ``{anno: percorso_file_questionario}``.
-        log: Callback facoltativo per registrare i messaggi di avanzamento.
-
-    Returns:
-        ``True`` se il foglio è stato popolato con successo, altrimenti ``False``.
-    """
     emit = log or (lambda _: None)
 
-    if not workbook_path.exists():
-        emit(f"Workbook {workbook_path} non trovato.")
-        return False
+    owns_wb = wb_analysis is None
+    if owns_wb:
+        if not workbook_path.exists():
+            emit(f"Workbook {workbook_path} non trovato.")
+            return False
+        wb = openpyxl.load_workbook(workbook_path)
+    else:
+        wb = wb_analysis
 
-    wb = openpyxl.load_workbook(workbook_path)
     if ANAGRAFICA_SHEET_NAME not in wb.sheetnames:
         emit(f"Foglio {ANAGRAFICA_SHEET_NAME} non presente nel template.")
-        wb.close()
+        if owns_wb:
+            wb.close()
         return False
 
     ws = wb[ANAGRAFICA_SHEET_NAME]
 
-    # Raccogli anagrafica per tutti gli anni disponibili
+    #Raccogli anagrafica per tutti gli anni disponibili
     anagrafiche_by_year: dict[int, dict] = {}
     for yr, q_path in sorted(questionario_files_by_year.items()):
         try:
-            anag = extract_anagrafica_from_questionario(q_path)
+            cached_formula = None
+            if questionario_workbook_cache is not None:
+                cached_pair = questionario_workbook_cache.get(str(q_path))
+                if cached_pair is not None:
+                    cached_formula = cached_pair[1]
+            anag = extract_anagrafica_from_questionario(q_path, wb_formula=cached_formula)
             if anag:
                 anagrafiche_by_year[yr] = anag
                 emit(f"Estratta anagrafica questionario anno {yr} da {q_path.name}")
@@ -173,10 +181,11 @@ def populate_anagrafica_sheet(
 
     if not anagrafiche_by_year:
         emit("Nessun dato anagrafico estratto dai questionari.")
-        wb.close()
+        if owns_wb:
+            wb.close()
         return False
 
-    # 1. Compila Sezione 1: Dati Generali Ente (usando l'anno più recente disponibile)
+    #1. Compila Sezione 1: Dati Generali Ente (usando l'anno più recente disponibile)
     latest_year = max(anagrafiche_by_year.keys())
     latest_anag = anagrafiche_by_year[latest_year]
 
@@ -187,7 +196,7 @@ def populate_anagrafica_sheet(
     tipo_ente = latest_anag.get("tipo ente") or "Comune"
     popolazione = latest_anag.get("popolazione")
 
-    # Fallback su altri anni se un campo manca nel più recente
+    #Fallback su altri anni se un campo manca nel più recente
     for a in anagrafiche_by_year.values():
         if not denominazione and a.get("denominazione"):
             denominazione = a.get("denominazione")
@@ -208,7 +217,7 @@ def populate_anagrafica_sheet(
     if popolazione is not None and str(popolazione).strip() not in ("", "0"):
         ws["C10"].value = str(popolazione).strip()
 
-    # 2. Compila Sezione 2: Estremi Deliberazione Rendiconto (righe 14..19 per anni 2020..2025)
+    #2. Compila Sezione 2: Estremi Deliberazione Rendiconto (righe 14..19 per anni 2020..2025)
     for r in range(14, 20):
         yr_cell = ws.cell(r, 2)
         if not yr_cell.value:
@@ -227,13 +236,13 @@ def populate_anagrafica_sheet(
 
         if delib_data is not None and str(delib_data).strip() not in ("", "0"):
             ws.cell(r, 4).value = str(delib_data).strip()
-            # Calcola tempestività
+            #Calcola tempestività
             d_dt = _parse_italian_date(str(delib_data).strip())
             deadline_dt = datetime(yr + 1, 4, 30)
             if d_dt:
                 ws.cell(r, 6).value = "Tempestivo" if d_dt <= deadline_dt else "In ritardo"
 
-    # 3. Compila Sezione 3: Relazione Organo di Revisione (righe 23..28)
+    #3. Compila Sezione 3: Relazione Organo di Revisione (righe 23..28)
     for r in range(23, 29):
         yr_cell = ws.cell(r, 2)
         if not yr_cell.value:
@@ -270,7 +279,8 @@ def populate_anagrafica_sheet(
         if revisore_email:
             ws.cell(r, 8).value = str(revisore_email).strip()
 
-    wb.save(workbook_path)
-    wb.close()
+    if owns_wb:
+        wb.save(workbook_path)
+        wb.close()
     emit(f"Foglio ANAGRAFICA popolato con successo in {workbook_path.name}")
     return True

@@ -1,4 +1,4 @@
-"""Compilazione del foglio FCDE prima dell'analisi contabile."""
+#Compilazione del foglio FCDE prima dell'analisi contabile.
 
 from __future__ import annotations
 
@@ -31,6 +31,7 @@ FCDE_ROW_PERCENTUALE = 7
 FCDE_ROW_PERCENTUALE_PLUS_DISPONIBILE = 8
 FCDE_ROW_METODO = 9
 
+#Estrae l'importo dell'accantonamento FCDE dal workbook BDAP sorgente
 def _resolve_fcde_importo(source_wb) -> tuple[Optional[Decimal], Optional[str], Optional[str]]:
     mapping = dict(TEMPLATE_SOURCES.get("dicuifcde", {}))
     ws_source = resolve_sheet_by_contains_or_idx(source_wb, mapping, "sheet_name_contains", "sheet_idx")
@@ -65,6 +66,7 @@ def _resolve_fcde_importo(source_wb) -> tuple[Optional[Decimal], Optional[str], 
     return None, None, ws_source.title
 
 
+#Estrae i residui attivi del rendiconto associati alla chiave FCDE specificata
 def _resolve_fcde_residui_rendiconto(
     source_wb,
     special_key: str,
@@ -96,7 +98,7 @@ def _resolve_fcde_residui_rendiconto(
         if numeric is not None:
             return numeric, actual_ref, ws_source.title
 
-    # Se non trovato nelle immediate vicinanze di cell_ref, cerca in tutto il foglio ws_source
+    #Se non trovato nelle immediate vicinanze di cell_ref, cerca in tutto il foglio ws_source
     for expected_label in expected_labels:
         norm_exp = normalize_text(expected_label)
         if not norm_exp:
@@ -124,6 +126,7 @@ def _resolve_fcde_residui_rendiconto(
     return None, None, ws_source.title
 
 
+#Estrae la percentuale FCDE in rapporto ai residui attivi dal workbook sorgente
 def _resolve_fcde_ratio_from_source(source_wb) -> tuple[Optional[Decimal], Optional[str], Optional[str]]:
     mapping = dict(TEMPLATE_SOURCES.get("fcdeinrapportoaresiduiattivi", {}))
     ws_source = resolve_sheet_by_contains_or_idx(source_wb, mapping, "sheet_name_contains", "sheet_idx")
@@ -164,6 +167,7 @@ def _resolve_fcde_ratio_from_source(source_wb) -> tuple[Optional[Decimal], Optio
     return None, None, None
 
 
+#Legge o calcola la percentuale FCDE dal foglio FCDE per l'anno indicato
 def _read_fcde_percentage_from_sheet(ws_fcde, year: int) -> tuple[Optional[Decimal], Optional[str]]:
     year_col = find_year_column(ws_fcde, year, max_header_rows=3)
     if year_col is None:
@@ -181,37 +185,35 @@ def _read_fcde_percentage_from_sheet(ws_fcde, year: int) -> tuple[Optional[Decim
     return (importo * Decimal("100")) / totale, cell.coordinate
 
 
+#Imposta il commento di tracciamento della fonte sulla cella target se abilitato
 def _set_comment(target_cell, source_file_name: str, source_descr: str, keep_source_reference: bool) -> None:
     if not keep_source_reference:
         return
     target_cell.comment = create_source_comment(source_file_name=source_file_name, source_descr=source_descr)
 
 
+#Compila le celle dell'anno specificato nel foglio FCDE del workbook fornito in memoria.
+#Estrae l'importo dell'accantonamento FCDE e i residui attivi di Titolo I e Titolo III
+#dal rendiconto BDAP, calcola il totale dei residui, imposta la formula di collegamento
+#alla parte disponibile dell'avanzo (riga 19 di ANALISI CONTABILE) e calcola la percentuale
+#ordinaria di copertura.
+#Args:
+#wb_analysis: Istanza di :class:`openpyxl.Workbook` del modello di analisi.
+#bdap_path: Percorso del file Excel di rendiconto BDAP per l'anno specificato.
+#year: Anno contabile da compilare.
+#keep_source_reference: Se ``True``, genera e assegna i commenti di tracciabilità.
+#log: Funzione di log opzionale per registrare i passaggi eseguiti.
+#Returns:
+#Tupla ``(percentuale, riferimento_cella)`` con la percentuale FCDE calcolata
+#e le coordinate della cella (es. ``'FCDE!D7'``), oppure ``(None, None)`` se non risolta.
 def populate_fcde_sheet_in_workbook(
     wb_analysis,
     bdap_path: Optional[Path],
     year: int,
     keep_source_reference: bool = True,
     log: Optional[Callable[[str], None]] = None,
+    source_wb=None,
 ) -> tuple[Optional[Decimal], Optional[str]]:
-    """Compila le celle dell'anno specificato nel foglio FCDE del workbook fornito in memoria.
-
-    Estrae l'importo dell'accantonamento FCDE e i residui attivi di Titolo I e Titolo III
-    dal rendiconto BDAP, calcola il totale dei residui, imposta la formula di collegamento
-    alla parte disponibile dell'avanzo (riga 19 di ANALISI CONTABILE) e calcola la percentuale
-    ordinaria di copertura.
-
-    Args:
-        wb_analysis: Istanza di :class:`openpyxl.Workbook` del modello di analisi.
-        bdap_path: Percorso del file Excel di rendiconto BDAP per l'anno specificato.
-        year: Anno contabile da compilare.
-        keep_source_reference: Se ``True``, genera e assegna i commenti di tracciabilità.
-        log: Funzione di log opzionale per registrare i passaggi eseguiti.
-
-    Returns:
-        Tupla ``(percentuale, riferimento_cella)`` con la percentuale FCDE calcolata
-        e le coordinate della cella (es. ``'FCDE!D7'``), oppure ``(None, None)`` se non risolta.
-    """
     if bdap_path is None:
         return None, None
 
@@ -224,7 +226,9 @@ def populate_fcde_sheet_in_workbook(
         raise ValueError(f"Year column {year} not found in sheet '{FCDE_SHEET_NAME}'")
 
     source_file_name = bdap_path.name
-    source_wb = load_workbook(bdap_path, data_only=True)
+    owns_source_wb = source_wb is None
+    if owns_source_wb:
+        source_wb = load_workbook(bdap_path, data_only=True)
     try:
         importo_fcde, importo_ref, importo_sheet = _resolve_fcde_importo(source_wb)
         residui_titolo_i, residui_i_ref, residui_i_sheet = _resolve_fcde_residui_rendiconto(
@@ -237,7 +241,8 @@ def populate_fcde_sheet_in_workbook(
             "residuiattivifcde_titolo_tre",
         )
     finally:
-        source_wb.close()
+        if owns_source_wb:
+            source_wb.close()
 
     source_parts = []
     if importo_ref:
@@ -273,7 +278,7 @@ def populate_fcde_sheet_in_workbook(
 
     fcde_col_letter = get_column_letter(year_col)
 
-    # Riga 6: formula a ANALISI CONTABILE riga 19
+    #Riga 6: formula a ANALISI CONTABILE riga 19
     ac_sheet = wb_analysis["ANALISI CONTABILE"] if "ANALISI CONTABILE" in wb_analysis.sheetnames else None
     parte_disp_val = None
     if ac_sheet is not None:
@@ -285,7 +290,7 @@ def populate_fcde_sheet_in_workbook(
             _set_comment(cell_disp, "ANALISI CONTABILE", f"riga 19 colonna {ac_col_letter}", keep_source_reference)
             parte_disp_val = coerce_numeric(ac_sheet.cell(row=19, column=ac_year_col).value)
 
-    # Riga 7: % rispetto a residui attivi conservati
+    #Riga 7: % rispetto a residui attivi conservati
     percentage = None
     if importo_fcde is not None and total_residui not in (None, Decimal("0")):
         percentage = (importo_fcde * Decimal("100")) / total_residui
@@ -296,7 +301,7 @@ def populate_fcde_sheet_in_workbook(
         source_descr = "calcolata come Importo FCDE / Totale residui attivi EP * 100"
         _set_comment(cell_perc, source_file_name, source_descr, keep_source_reference)
 
-    # Riga 8: % FCDE+parte disponibile (riga 19) / residui attivi tit.I e III EP
+    #Riga 8: % FCDE+parte disponibile (riga 19) / residui attivi tit. I e III EP
     cell_plus = ws_fcde.cell(row=FCDE_ROW_PERCENTUALE_PLUS_DISPONIBILE, column=year_col)
     cell_plus.value = f"=({fcde_col_letter}2+{fcde_col_letter}6)*100/{fcde_col_letter}5"
     if parte_disp_val is not None and importo_fcde is not None and total_residui not in (None, Decimal("0")):
@@ -304,7 +309,7 @@ def populate_fcde_sheet_in_workbook(
         source_descr_plus = "calcolata come (Importo FCDE + Parte disponibile AC riga 19) / Totale residui EP * 100"
         _set_comment(cell_plus, source_file_name, source_descr_plus, keep_source_reference)
 
-    # Riga 9: METODO
+    #Riga 9: METODO
     ws_fcde.cell(row=FCDE_ROW_METODO, column=year_col).value = "ordinario"
 
     if log is not None:
@@ -314,19 +319,15 @@ def populate_fcde_sheet_in_workbook(
     return percentage, f"FCDE!{get_column_letter(year_col)}{FCDE_ROW_PERCENTUALE}"
 
 
+#Legge la percentuale combinata FCDE + parte disponibile dal foglio FCDE.
+#Se il valore numerico non è già presente, calcola dinamicamente il rapporto:
+#``(Importo FCDE + Parte Disponibile) / Totale Residui EP * 100``.
+#Args:
+#wb_analysis: Istanza di :class:`openpyxl.Workbook`.
+#year: Anno contabile da verificare.
+#Returns:
+#Tupla ``(valore_percentuale, coordinata_cella)`` oppure ``(None, coordinata)`` se non calcolabile.
 def read_fcde_percentage_plus_disponibile_from_workbook(wb_analysis, year: int) -> tuple[Optional[Decimal], Optional[str]]:
-    """Legge la percentuale combinata FCDE + parte disponibile dal foglio FCDE.
-
-    Se il valore numerico non è già presente, calcola dinamicamente il rapporto:
-    ``(Importo FCDE + Parte Disponibile) / Totale Residui EP * 100``.
-
-    Args:
-        wb_analysis: Istanza di :class:`openpyxl.Workbook`.
-        year: Anno contabile da verificare.
-
-    Returns:
-        Tupla ``(valore_percentuale, coordinata_cella)`` oppure ``(None, coordinata)`` se non calcolabile.
-    """
     if FCDE_SHEET_NAME not in wb_analysis.sheetnames:
         return None, None
     ws_fcde = wb_analysis[FCDE_SHEET_NAME]
@@ -346,6 +347,17 @@ def read_fcde_percentage_plus_disponibile_from_workbook(wb_analysis, year: int) 
     return None, cell.coordinate
 
 
+#Compila il foglio FCDE caricando e salvando il file direttamente su disco.
+#Incapusla :func:`populate_fcde_sheet_in_workbook`, corregge i commenti OpenPyXL
+#e salva il workbook su ``analysis_path``.
+#Args:
+#analysis_path: Percorso del file Excel di output su disco.
+#bdap_path: Percorso del rendiconto BDAP dell'anno di riferimento.
+#year: Anno contabile da compilare.
+#keep_source_reference: Se ``True``, genera i commenti di tracciabilità.
+#log: Funzione di log opzionale.
+#Returns:
+#Tupla ``(percentuale, coordinata_cella)``.
 def populate_fcde_sheet(
     analysis_path: Path,
     bdap_path: Optional[Path],
@@ -353,21 +365,6 @@ def populate_fcde_sheet(
     keep_source_reference: bool = True,
     log: Optional[Callable[[str], None]] = None,
 ) -> tuple[Optional[Decimal], Optional[str]]:
-    """Compila il foglio FCDE caricando e salvando il file direttamente su disco.
-
-    Incapusla :func:`populate_fcde_sheet_in_workbook`, corregge i commenti OpenPyXL
-    e salva il workbook su ``analysis_path``.
-
-    Args:
-        analysis_path: Percorso del file Excel di output su disco.
-        bdap_path: Percorso del rendiconto BDAP dell'anno di riferimento.
-        year: Anno contabile da compilare.
-        keep_source_reference: Se ``True``, genera i commenti di tracciabilità.
-        log: Funzione di log opzionale.
-
-    Returns:
-        Tupla ``(percentuale, coordinata_cella)``.
-    """
     wb_analysis = load_workbook(analysis_path)
     try:
         result = populate_fcde_sheet_in_workbook(
@@ -384,15 +381,15 @@ def populate_fcde_sheet(
         wb_analysis.close()
 
 
+#Legge la percentuale FCDE già compilata nel workbook di output.
 def read_fcde_percentage_from_workbook(wb_analysis, year: int) -> tuple[Optional[Decimal], Optional[str]]:
-    """Legge la percentuale FCDE già compilata nel workbook di output."""
     if FCDE_SHEET_NAME not in wb_analysis.sheetnames:
         return None, None
     return _read_fcde_percentage_from_sheet(wb_analysis[FCDE_SHEET_NAME], year)
 
 
+#Legge il totale residui attivi EP già compilato nel foglio FCDE.
 def read_fcde_totale_from_workbook(wb_analysis, year: int) -> tuple[Optional[Decimal], Optional[str]]:
-    """Legge il totale residui attivi EP già compilato nel foglio FCDE."""
     if FCDE_SHEET_NAME not in wb_analysis.sheetnames:
         return None, None
     ws_fcde = wb_analysis[FCDE_SHEET_NAME]

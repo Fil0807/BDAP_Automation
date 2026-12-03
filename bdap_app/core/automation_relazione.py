@@ -1,4 +1,4 @@
-"""Helper per gestire le voci che arrivano da relazione."""
+#Helper per gestire le voci che arrivano da relazione.
 
 import re
 from pathlib import Path
@@ -13,8 +13,8 @@ except ImportError:
     pypdf = None
 
 
+#Cerca il PDF della relazione del revisore per l'anno richiesto o il più recente disponibile.
 def _find_relazione_pdf(bdap_path: Optional[Path], year: int) -> Optional[Path]:
-    """Cerca il PDF della relazione del revisore per l'anno richiesto o il più recente disponibile."""
     if bdap_path is None:
         return None
 
@@ -30,7 +30,7 @@ def _find_relazione_pdf(bdap_path: Optional[Path], year: int) -> Optional[Path]:
         rel_dir = root / "Relazione revisore"
         if rel_dir.exists() and rel_dir.is_dir():
             candidates.extend(rel_dir.glob("*.pdf"))
-        # cerca anche direttamente o ricorsivamente cartelle con 'relazione'
+        #Cerca anche direttamente o ricorsivamente cartelle con 'relazione'
         for sub in root.glob("*[Rr]elazione*"):
             if sub.is_dir():
                 candidates.extend(sub.glob("*.pdf"))
@@ -38,7 +38,7 @@ def _find_relazione_pdf(bdap_path: Optional[Path], year: int) -> Optional[Path]:
     if not candidates:
         return None
 
-    # Prova a matchare l'anno esatto
+    #Prova a far corrispondere l'anno esatto
     year_str = str(year)
     for c in candidates:
         if year_str in c.name:
@@ -47,8 +47,8 @@ def _find_relazione_pdf(bdap_path: Optional[Path], year: int) -> Optional[Path]:
     return None
 
 
+#Verifica se il PDF della relazione attesta il rispetto dei limiti di spesa del personale.
 def _check_limiti_personale_in_pdf(pdf_path: Path) -> bool:
-    """Verifica se il PDF della relazione attesta il rispetto dei limiti di spesa del personale."""
     if pypdf is None or not pdf_path.exists():
         return False
 
@@ -63,6 +63,7 @@ def _check_limiti_personale_in_pdf(pdf_path: Path) -> bool:
     return False
 
 
+#Risolve le voci da relazione (es. rispetto limiti spesa personale) se presente il documento.
 def process_relazione_row(
     target_cell,
     bdap_path: Optional[Path],
@@ -71,7 +72,6 @@ def process_relazione_row(
     data_source_mapping: dict,
     keep_source_reference: bool = True,
 ):
-    """Risolve le voci da relazione (es. rispetto limiti spesa personale) se presente il documento."""
     key = str(special_key or "").lower()
     if key in ("spesadelpersonalesostenuta", "spesadelpersonalesostenutarientraneilimitidicui"):
         pdf_path = _find_relazione_pdf(bdap_path, year)

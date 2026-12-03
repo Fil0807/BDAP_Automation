@@ -1,14 +1,12 @@
-"""Mappature predefinite lato Python per sorgenti dei template.
-
-L'ordine delle chiavi riflette esattamente l'ordine di comparsa delle voci nel file
-Template_Analisi.xlsx (foglio 'ANALISI CONTABILE' e foglio 'MAPPATURE_BDAP'),
-seguito dalle voci del questionario (foglio 'VERIFICA QUESTIONARI' e dettagli).
-"""
+#Mappature predefinite lato Python per sorgenti dei template.
+#L'ordine delle chiavi riflette esattamente l'ordine di comparsa delle voci nel file
+#Template_Analisi.xlsx (foglio 'ANALISI CONTABILE' e foglio 'MAPPATURE_BDAP'),
+#seguito dalle voci del questionario (foglio 'VERIFICA QUESTIONARI' e dettagli).
 
 TEMPLATE_SOURCES: dict = {
-    # -------------------------------------------------------------------------
-    # 1. fondocassaal11 - Row 4 AC / Row 2 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #1. fondocassaal11 - Row 4 AC / Row 2 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'fondocassaal11': {
         'cell_ref': 'D12',
         'expected_label': 'Fondo cassa al 1 gennaio',
@@ -18,14 +16,15 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 5,
         'sheet_idx': '11',
+        'sheet_name_contains': ['All. a) Risultato', 'Risultato di amminis'],
         'source_workbook': 'rendiconto',
         'static_column': True,
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 2. riscossioni - Row 5 AC / Row 3 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #2. riscossioni - Row 5 AC / Row 3 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'riscossioni': {
         'cell_ref': 'D13',
         'expected_label': 'Riscossioni',
@@ -35,14 +34,15 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 5,
         'sheet_idx': '11',
+        'sheet_name_contains': ['All. a) Risultato', 'Risultato di amminis'],
         'source_workbook': 'rendiconto',
         'static_column': True,
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 3. pagamenti - Row 6 AC / Row 4 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #3. pagamenti - Row 6 AC / Row 4 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'pagamenti': {
         'cell_ref': 'D14',
         'expected_label': 'Pagamenti',
@@ -52,14 +52,15 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 5,
         'sheet_idx': '11',
+        'sheet_name_contains': ['All. a) Risultato', 'Risultato di amminis'],
         'source_workbook': 'rendiconto',
         'static_column': True,
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 4. fondocassaal3112 - Row 7 AC / Row 5 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #4. fondocassaal3112 - Row 7 AC / Row 5 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'fondocassaal3112': {
         'cell_ref': 'D17',
         'expected_label': 'Fondo di cassa al 31 dicembre',
@@ -69,13 +70,14 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 2,
         'sheet_idx': '11',
+        'sheet_name_contains': ['All. a) Risultato', 'Risultato di amminis'],
         'source_workbook': 'rendiconto',
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 5. residuiattivi - Row 8 AC / Row 6 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #5. residuiattivi - Row 8 AC / Row 6 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'residuiattivi': {
         'cell_ref': 'D18',
         'expected_label': 'Residui attivi',
@@ -85,14 +87,15 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 5,
         'sheet_idx': '11',
+        'sheet_name_contains': ['All. a) Risultato', 'Risultato di amminis'],
         'source_workbook': 'rendiconto',
         'static_column': True,
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 6. residuiattivititietiiiep - Row 9 AC / Row 7 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #6. residuiattivititietiiiep - Row 9 AC / Row 7 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'residuiattivititietiiiep': {
         'cell_ref': 'I5',
         'expected_label': 'TOTALE RESIDUI EP',
@@ -101,9 +104,9 @@ TEMPLATE_SOURCES: dict = {
         'source_workbook': 'analysis',
     },
 
-    # -------------------------------------------------------------------------
-    # 7. residuipassivi - Row 10 AC / Row 8 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #7. residuipassivi - Row 10 AC / Row 8 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'residuipassivi': {
         'cell_ref': 'D20',
         'expected_label': 'Residui passivi',
@@ -113,14 +116,15 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 5,
         'sheet_idx': '11',
+        'sheet_name_contains': ['All. a) Risultato', 'Risultato di amminis'],
         'source_workbook': 'rendiconto',
         'static_column': True,
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 8. fpvpartecorrenteal3112 - Row 11 AC / Row 9 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #8. fpvpartecorrenteal3112 - Row 11 AC / Row 9 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'fpvpartecorrenteal3112': {
         'cell_ref': 'D21',
         'expected_label': 'Fondo pluriennale vincolato per spese correnti',
@@ -130,13 +134,14 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 2,
         'sheet_idx': '11',
+        'sheet_name_contains': ['All. a) Risultato', 'Risultato di amminis'],
         'source_workbook': 'rendiconto',
         'strict_expected_label': True,
     },
 
-    # -------------------------------------------------------------------------
-    # 9. fpvpartecapitaleal3112 - Row 12 AC / Row 10 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #9. fpvpartecapitaleal3112 - Row 12 AC / Row 10 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'fpvpartecapitaleal3112': {
         'cell_ref': 'D22',
         'expected_label': 'Fondo pluriennale vincolato per spese in conto capitale',
@@ -146,13 +151,14 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 2,
         'sheet_idx': '11',
+        'sheet_name_contains': ['All. a) Risultato', 'Risultato di amminis'],
         'source_workbook': 'rendiconto',
         'strict_expected_label': True,
     },
 
-    # -------------------------------------------------------------------------
-    # 10. risultatodamministrazione - Row 13 AC / Row 11 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #10. risultatodamministrazione - Row 13 AC / Row 11 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'risultatodamministrazione': {
         'cell_ref': 'D24',
         'expected_label': 'Risultato di amministrazione al 31 dicembre',
@@ -162,14 +168,15 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 5,
         'sheet_idx': '11',
+        'sheet_name_contains': ['All. a) Risultato', 'Risultato di amminis'],
         'source_workbook': 'rendiconto',
         'static_column': True,
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 11. prospettoevoluzionerisultatoammne - Row 14 AC / Row 12 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #11. prospettoevoluzionerisultatoammne - Row 14 AC / Row 12 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'prospettoevoluzionerisultatoammne': {
         'cell_ref': 'D24',
         'expected_label': 'Risultato di amministrazione al 31 dicembre',
@@ -179,13 +186,14 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 2,
         'sheet_idx': '11',
+        'sheet_name_contains': ['All. a) Risultato', 'Risultato di amminis'],
         'source_workbook': 'rendiconto',
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 12. parteaccantonatab - Row 15 AC / Row 13 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #12. parteaccantonatab - Row 15 AC / Row 13 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'parteaccantonatab': {
         'cell_ref': 'B33',
         'expected_label': 'Totale parte accantonata',
@@ -199,14 +207,15 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 6,
         'sheet_idx': '11',
+        'sheet_name_contains': ['All. a) Risultato', 'Risultato di amminis'],
         'source_workbook': 'rendiconto',
         'static_column': True,
         'strict_expected_label': True,
     },
 
-    # -------------------------------------------------------------------------
-    # 13. dicuifcde - Row 16 AC / Row 14 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #13. dicuifcde - Row 16 AC / Row 14 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'dicuifcde': {
         'cell_ref': 'B27',
         'expected_label': 'Fondo crediti di dubbia esigibilità al 31/12',
@@ -222,14 +231,15 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 4,
         'sheet_idx': '11',
+        'sheet_name_contains': ['All. a) Risultato', 'Risultato di amminis'],
         'source_workbook': 'rendiconto',
         'static_column': True,
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 14. partevincolatac - Row 17 AC / Row 15 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #14. partevincolatac - Row 17 AC / Row 15 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'partevincolatac': {
         'cell_ref': 'B40',
         'expected_label': 'Totale parte vincolata',
@@ -243,14 +253,15 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 6,
         'sheet_idx': '11',
+        'sheet_name_contains': ['All. a) Risultato', 'Risultato di amminis'],
         'source_workbook': 'rendiconto',
         'static_column': True,
         'strict_expected_label': True,
     },
 
-    # -------------------------------------------------------------------------
-    # 15. partedestinataagliinvestimentid - Row 18 AC / Row 16 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #15. partedestinataagliinvestimentid - Row 18 AC / Row 16 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'partedestinataagliinvestimentid': {
         'cell_ref': 'B42',
         'default_if_missing': 0,
@@ -265,14 +276,15 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 6,
         'sheet_idx': '11',
+        'sheet_name_contains': ['All. a) Risultato', 'Risultato di amminis'],
         'source_workbook': 'rendiconto',
         'static_column': True,
         'strict_expected_label': True,
     },
 
-    # -------------------------------------------------------------------------
-    # 16. partedisponibileeabcd - Row 19 AC / Row 17 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #16. partedisponibileeabcd - Row 19 AC / Row 17 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'partedisponibileeabcd': {
         'cell_ref': 'B43',
         'compute_if_missing': {
@@ -294,14 +306,15 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 6,
         'sheet_idx': '11',
+        'sheet_name_contains': ['All. a) Risultato', 'Risultato di amminis'],
         'source_workbook': 'rendiconto',
         'static_column': True,
         'strict_expected_label': True,
     },
 
-    # -------------------------------------------------------------------------
-    # 17. risultatodicompetenzaw1 - Row 20 AC / Row 18 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #17. risultatodicompetenzaw1 - Row 20 AC / Row 18 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'risultatodicompetenzaw1': {
         'cell_ref': 'B69',
         'expected_label': 'W1) Risultato di competenza',
@@ -316,13 +329,14 @@ TEMPLATE_SOURCES: dict = {
         'row_tolerance': 10,
         'search_key_prefix': 'W1)',
         'sheet_idx': '7',
+        'sheet_name_contains': ['Verifica equilibri', '7 Verifica equilibri'],
         'source_workbook': 'rendiconto',
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 18. equilibriodibilanciow2 - Row 21 AC / Row 19 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #18. equilibriodibilanciow2 - Row 21 AC / Row 19 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'equilibriodibilanciow2': {
         'cell_ref': 'B72',
         'expected_label': 'W2) Equilibrio di bilancio',
@@ -337,13 +351,14 @@ TEMPLATE_SOURCES: dict = {
         'row_tolerance': 10,
         'search_key_prefix': 'W2)',
         'sheet_idx': '7',
+        'sheet_name_contains': ['Verifica equilibri', '7 Verifica equilibri'],
         'source_workbook': 'rendiconto',
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 19. equilibriocomplessivow3 - Row 22 AC / Row 20 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #19. equilibriocomplessivow3 - Row 22 AC / Row 20 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'equilibriocomplessivow3': {
         'cell_ref': 'B74',
         'expected_label': 'W3) Equilibrio complessivo',
@@ -358,13 +373,14 @@ TEMPLATE_SOURCES: dict = {
         'row_tolerance': 10,
         'search_key_prefix': 'W3)',
         'sheet_idx': '7',
+        'sheet_name_contains': ['Verifica equilibri', '7 Verifica equilibri'],
         'source_workbook': 'rendiconto',
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 20. importocassavincolata - Row 23 AC / Row 21 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #20. importocassavincolata - Row 23 AC / Row 21 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'importocassavincolata': {
         'cell_ref': 'D8',
         'expected_label': 'di cui cassa vincolata',
@@ -403,9 +419,9 @@ TEMPLATE_SOURCES: dict = {
         'year_cell_ref': 'C6',
     },
 
-    # -------------------------------------------------------------------------
-    # 21. debitifuoribilancio - Row 24 AC / Row 22 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #21. debitifuoribilancio - Row 24 AC / Row 22 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'debitifuoribilancio': {
         'cell_ref': 'P19',
         'expected_label': '4. Sono stati riconosciuti debiti fuori bilancio nel',
@@ -419,9 +435,9 @@ TEMPLATE_SOURCES: dict = {
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 22. fcdeinrapportoaresiduiattivi - Row 25 AC / Row 22 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #22. fcdeinrapportoaresiduiattivi - Row 25 AC / Row 22 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'fcdeinrapportoaresiduiattivi': {
         'cell_ref': 'I7',
         'expected_label': [
@@ -441,9 +457,9 @@ TEMPLATE_SOURCES: dict = {
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 22b. fcdepluspartedisponibile - Row 26 AC / Row 23 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #22b. fcdepluspartedisponibile - Row 26 AC / Row 23 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'fcdepluspartedisponibile': {
         'cell_ref': 'I8',
         'expected_label': [
@@ -462,38 +478,42 @@ TEMPLATE_SOURCES: dict = {
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 23. fondocontenzioso - Row 26 AC / Row 24 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #23. fondocontenzioso - Row 27 AC / Row 25 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'fondocontenzioso': {
-        'cell_ref': 'I17',
+        'cell_ref': 'I18',
         'default_if_missing': 0,
         'expected_label': [
             'Totale Fondo contenzioso',
-            'Fondo contenzioso',
         ],
         'fallback_cell_refs': [
+            'I18',
             'I17',
+            'I19',
+            'I20',
             'I16',
-            'I14',
         ],
         'label_check_cells': [
+            'B18',
             'B17',
+            'B19',
+            'B20',
             'B16',
-            'B14',
         ],
         'only_fill_if_found': True,
         'optional': True,
         'row_tolerance': 10,
         'sheet_idx': '12',
+        'sheet_name_contains': ['All. a1)', 'Elenco risorse acca'],
         'source_workbook': 'rendiconto',
         'static_column': True,
-        'strict_expected_label': False,
+        'strict_expected_label': True,
     },
 
-    # -------------------------------------------------------------------------
-    # 24. potenzialipassivita - Row 27 AC / Row 25 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #24. potenzialipassivita - Row 27 AC / Row 25 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'potenzialipassivita': {
         'cell_ref': 'I26',
         'default_if_missing': 0,
@@ -507,14 +527,15 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 10,
         'sheet_idx': '12',
+        'sheet_name_contains': ['All. a1)', 'Elenco risorse acca'],
         'source_workbook': 'rendiconto',
         'static_column': True,
         'strict_expected_label': True,
     },
 
-    # -------------------------------------------------------------------------
-    # 25. fondogaranziadebiticommerciali - Row 28 AC / Row 26 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #25. fondogaranziadebiticommerciali - Row 28 AC / Row 26 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'fondogaranziadebiticommerciali': {
         'cell_ref': 'I23',
         'default_if_missing': 0,
@@ -538,13 +559,14 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 5,
         'sheet_idx': '12',
+        'sheet_name_contains': ['All. a1)', 'Elenco risorse acca'],
         'source_workbook': 'rendiconto',
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 26. fondivincolaticovid - Row 29 AC / Row 27 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #26. fondivincolaticovid - Row 29 AC / Row 27 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'fondivincolaticovid': {
         'default_if_missing': 0,
         'expected_label': [
@@ -557,6 +579,7 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 10,
         'sheet_idx': '13',
+        'sheet_name_contains': ['All. a2)', 'Elenco risorse vinc'],
         'source_workbook': 'rendiconto',
         'strict_expected_label': False,
         'sum_cells': [
@@ -564,9 +587,9 @@ TEMPLATE_SOURCES: dict = {
         ],
     },
 
-    # -------------------------------------------------------------------------
-    # 27. fondocassadaidatisiope - Row 30 AC / Row 28 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #27. fondocassadaidatisiope - Row 30 AC / Row 28 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'fondocassadaidatisiope': {
         'default_if_missing': 'n.a.',
         'optional': True,
@@ -574,9 +597,9 @@ TEMPLATE_SOURCES: dict = {
         'source_workbook': 'rendiconto',
     },
 
-    # -------------------------------------------------------------------------
-    # 28. anticipazionetesoreria - Row 32 AC / Row 29 MAPPATURE_BDAP (BDAP-Rend)
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #28. anticipazionetesoreria - Row 32 AC / Row 29 MAPPATURE_BDAP (BDAP-Rend)
+    #-------------------------------------------------------------------------
     'anticipazionetesoreria': {
         'cell_refs': [
             'B31',
@@ -588,13 +611,14 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 10,
         'sheet_idx': '6',
+        'sheet_name_contains': ['Quadro generale riassuntivo', '6 Quadro generale'],
         'source_workbook': 'rendiconto',
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 28b. anticipazionetesoreriaquestionario - Row 33 AC / Row 30 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #28b. anticipazionetesoreriaquestionario - Row 33 AC / Row 30 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'anticipazionetesoreriaquestionario': {
         'cell_ref': 'G24',
         'dynamic_resolver': 'cassa_tab5_somma',
@@ -613,9 +637,9 @@ TEMPLATE_SOURCES: dict = {
         'source_workbook': 'questionario',
     },
 
-    # -------------------------------------------------------------------------
-    # 28c. giorniutilizzoanticipazionetesoreria - Row 34 AC / Row 31 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #28c. giorniutilizzoanticipazionetesoreria - Row 34 AC / Row 31 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'giorniutilizzoanticipazionetesoreria': {
         'cell_ref': 'G27',
         'dynamic_resolver': 'cassa_tab5_giorni',
@@ -633,9 +657,9 @@ TEMPLATE_SOURCES: dict = {
         'source_workbook': 'questionario',
     },
 
-    # -------------------------------------------------------------------------
-    # 28d. importononrestituitoanticipazione - Row 35 AC / Row 32 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #28d. importononrestituitoanticipazione - Row 35 AC / Row 32 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'importononrestituitoanticipazione': {
         'cell_ref': 'G26',
         'dynamic_resolver': 'cassa_tab5_non_restituito',
@@ -654,9 +678,9 @@ TEMPLATE_SOURCES: dict = {
         'source_workbook': 'questionario',
     },
 
-    # -------------------------------------------------------------------------
-    # 29. fal - Row 36 AC / Row 33 MAPPATURE_BDAP (BDAP-Rend)
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #29. fal - Row 36 AC / Row 33 MAPPATURE_BDAP (BDAP-Rend)
+    #-------------------------------------------------------------------------
     'fal': {
         'cell_ref': 'B29',
         'expected_label': 'Fondo anticipazioni liquidità',
@@ -666,13 +690,14 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 10,
         'sheet_idx': '11',
+        'sheet_name_contains': ['All. a) Risultato', 'Risultato di amminis'],
         'source_workbook': 'rendiconto',
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 29b. falquestionario - Row 37 AC / Row 34 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #29b. falquestionario - Row 37 AC / Row 34 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'falquestionario': {
         'cell_ref': 'J96',
         'dynamic_resolver': 'fal_question',
@@ -691,9 +716,9 @@ TEMPLATE_SOURCES: dict = {
         'source_workbook': 'questionario',
     },
 
-    # -------------------------------------------------------------------------
-    # 30. incidenzaprime3titoli - Row 38 AC / Row 35 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #30. incidenzaprime3titoli - Row 38 AC / Row 35 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'incidenzaprime3titoli': {
         'cell_ref': 'E17',
         'dynamic_resolver': 'indebitamento_incidenza',
@@ -713,9 +738,9 @@ TEMPLATE_SOURCES: dict = {
         'source_workbook': 'questionario',
     },
 
-    # -------------------------------------------------------------------------
-    # 30b. debitocomplessivocontratto - Row 39 AC / Row 36 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #30b. debitocomplessivocontratto - Row 39 AC / Row 36 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'debitocomplessivocontratto': {
         'cell_ref': 'E25',
         'dynamic_resolver': 'indebitamento_debito_contratto',
@@ -736,9 +761,9 @@ TEMPLATE_SOURCES: dict = {
         'source_workbook': 'questionario',
     },
 
-    # -------------------------------------------------------------------------
-    # 30c. contrazionenuovimutui (Legacy alias for debitocomplessivocontratto)
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #30c. contrazionenuovimutui (Alias legacy per debitocomplessivocontratto)
+    #-------------------------------------------------------------------------
     'contrazionenuovimutui': {
         'cell_ref': 'E25',
         'dynamic_resolver': 'indebitamento_debito_contratto',
@@ -760,9 +785,9 @@ TEMPLATE_SOURCES: dict = {
         'source_workbook': 'questionario',
     },
 
-    # -------------------------------------------------------------------------
-    # 31. accantonamentocifrarelativaairinnovicontrattualidelccnl - Row 34 AC / Row 32 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #31. accantonamentocifrarelativaairinnovicontrattualidelccnl - Row 34 AC / Row 32 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'accantonamentocifrarelativaairinnovicontrattualidelccnl': {
         'cell_ref': 'I26',
         'default_if_missing': 0,
@@ -780,23 +805,24 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 10,
         'sheet_idx': '12',
+        'sheet_name_contains': ['All. a1)', 'Elenco risorse acca'],
         'source_workbook': 'rendiconto',
         'static_column': True,
         'strict_expected_label': True,
     },
 
-    # -------------------------------------------------------------------------
-    # 32. spesadelpersonalesostenuta - Row 35 AC / Row 33 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #32. spesadelpersonalesostenuta - Row 35 AC / Row 33 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'spesadelpersonalesostenuta': {
         'optional': True,
         'row_tolerance': 2.0,
         'source_workbook': 'relazione',
     },
 
-    # -------------------------------------------------------------------------
-    # 33. incidenzaspesapersonalesuspesacorrente - Row 36 AC / Row 34 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #33. incidenzaspesapersonalesuspesacorrente - Row 36 AC / Row 34 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'incidenzaspesapersonalesuspesacorrente': {
         'as_decimal_ratio': True,
         'cell_ref': 'D27',
@@ -812,9 +838,9 @@ TEMPLATE_SOURCES: dict = {
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 34. contrastoallevasionetributaria - Row 37 AC / Row 35 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #34. contrastoallevasionetributaria - Row 37 AC / Row 35 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'contrastoallevasionetributaria': {
         'cell_ref': 'D8',
         'divide_by_100': True,
@@ -854,9 +880,9 @@ TEMPLATE_SOURCES: dict = {
         'year_cell_ref': 'D5',
     },
 
-    # -------------------------------------------------------------------------
-    # 35. %diriscossionecomplessiva - Row 38 AC / Row 36 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #35. %diriscossionecomplessiva - Row 38 AC / Row 36 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     '%diriscossionecomplessiva': {
         'cell_ref': 'H58',
         'expected_label': 'Totale entrate',
@@ -872,9 +898,9 @@ TEMPLATE_SOURCES: dict = {
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 36. residuiattividatatiprecedenti2021_titolo_uno - Row 39 AC / Row 37 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #36. residuiattividatatiprecedenti2021_titolo_uno - Row 39 AC / Row 37 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'residuiattividatatiprecedenti2021_titolo_uno': {
         'tipo_tabella': 'attivi',
         'titolo': 'TITOLO I',
@@ -918,9 +944,9 @@ TEMPLATE_SOURCES: dict = {
         ],
     },
 
-    # -------------------------------------------------------------------------
-    # 37. residuiattividatatiprecedenti2021_titolo_tre - Row 40 AC / Row 38 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #37. residuiattividatatiprecedenti2021_titolo_tre - Row 40 AC / Row 38 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'residuiattividatatiprecedenti2021_titolo_tre': {
         'tipo_tabella': 'attivi',
         'titolo': 'TITOLO III',
@@ -964,9 +990,9 @@ TEMPLATE_SOURCES: dict = {
         ],
     },
 
-    # -------------------------------------------------------------------------
-    # 38. residuiattividatatiprecedenti2021_titolo_quattro - Row 41 AC / Row 39 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #38. residuiattividatatiprecedenti2021_titolo_quattro - Row 41 AC / Row 39 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'residuiattividatatiprecedenti2021_titolo_quattro': {
         'tipo_tabella': 'attivi',
         'titolo': 'TITOLO IV',
@@ -1010,9 +1036,9 @@ TEMPLATE_SOURCES: dict = {
         ],
     },
 
-    # -------------------------------------------------------------------------
-    # 39. residuipassividatati - Row 42 AC / Row 40 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #39. residuipassividatati - Row 42 AC / Row 40 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'residuipassividatati': {
         'tipo_tabella': 'passivi',
         'titolo': 'TITOLO I',
@@ -1056,9 +1082,9 @@ TEMPLATE_SOURCES: dict = {
         ],
     },
 
-    # -------------------------------------------------------------------------
-    # Residui datati per il nuovo template ("Esercizi precedenti (n-4)")
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #Residui datati per il nuovo template ("Esercizi precedenti (n-4)")
+    #-------------------------------------------------------------------------
     'residuiattividatatieserciziprecedentin4titoloi': {
         'tipo_tabella': 'attivi',
         'titolo': 'TITOLO I',
@@ -1143,9 +1169,9 @@ TEMPLATE_SOURCES: dict = {
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 40. ufficioavvocatura - Row 43 AC / Row 41 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #40. ufficioavvocatura - Row 43 AC / Row 41 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'ufficioavvocatura': {
         'cell_ref': 'H67',
         'expected_label': 'L’ente dispone di un ufficio di avvocatura',
@@ -1161,9 +1187,9 @@ TEMPLATE_SOURCES: dict = {
         'strict_expected_label': False,
     },
 
-    # -------------------------------------------------------------------------
-    # 41. incarichilegaliesterni - Row 44 AC / Row 42 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #41. incarichilegaliesterni - Row 44 AC / Row 42 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'incarichilegaliesterni': {
         'cell_ref': 'H73',
         'default_if_missing': 'n.d.',
@@ -1178,9 +1204,9 @@ TEMPLATE_SOURCES: dict = {
         'source_workbook': 'questionario',
     },
 
-    # -------------------------------------------------------------------------
-    # 42. residuiattivifcde_titolo_uno - Row 45 AC / Row 43 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #42. residuiattivifcde_titolo_uno - Row 45 AC / Row 43 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'residuiattivifcde_titolo_uno': {
         'cell_ref': 'D19',
         'expected_label': 'Totale Titolo 1: Entrate correnti di natura tributaria, contributiva e perequativa',
@@ -1190,12 +1216,13 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 2,
         'sheet_idx': '16',
+        'sheet_name_contains': ['All. c)', 'Fondo crediti di dub'],
         'source_workbook': 'rendiconto',
     },
 
-    # -------------------------------------------------------------------------
-    # 43. residuiattivifcde_titolo_tre - Row 46 AC / Row 44 MAPPATURE_BDAP
-    # -------------------------------------------------------------------------
+    #-------------------------------------------------------------------------
+    #43. residuiattivifcde_titolo_tre - Row 46 AC / Row 44 MAPPATURE_BDAP
+    #-------------------------------------------------------------------------
     'residuiattivifcde_titolo_tre': {
         'cell_ref': 'D35',
         'expected_label': 'Totale Titolo 3: Entrate extratributarie',
@@ -1205,12 +1232,13 @@ TEMPLATE_SOURCES: dict = {
         'optional': True,
         'row_tolerance': 2,
         'sheet_idx': '16',
+        'sheet_name_contains': ['All. c)', 'Fondo crediti di dub'],
         'source_workbook': 'rendiconto',
     },
 
-    # =========================================================================
-    # VOCI DEL QUESTIONARIO (foglio 'VERIFICA QUESTIONARI' e fallback)
-    # =========================================================================
+    #=========================================================================
+    #VOCI DEL QUESTIONARIO (foglio 'VERIFICA QUESTIONARI' e fallback)
+    #=========================================================================
     '%riscossionisanzionidelcodicedellastrada': {
         'cell_ref': 'C20',
         'expected_label': 'Percentuale di riscossione',
@@ -1294,7 +1322,7 @@ TEMPLATE_SOURCES: dict = {
 
 }
 
-# Alias per allineamento tra etichette template, MAPPATURE_BDAP e default_mappings
+#Alias per allineamento tra etichette template, MAPPATURE_BDAP e default_mappings
 TEMPLATE_SOURCES['risultatoamministrazionea'] = TEMPLATE_SOURCES['prospettoevoluzionerisultatoammne']
 TEMPLATE_SOURCES['fondocassaal3112f'] = TEMPLATE_SOURCES['fondocassaal3112']
 TEMPLATE_SOURCES['prospettocassa'] = TEMPLATE_SOURCES['fondocassaal3112']
@@ -1308,21 +1336,21 @@ TEMPLATE_SOURCES['risultatodamministrazionemfghil'] = TEMPLATE_SOURCES['risultat
 TEMPLATE_SOURCES['fondopassivitpotenziali'] = TEMPLATE_SOURCES['potenzialipassivita']
 TEMPLATE_SOURCES['fondocassadaidatisiope1450fondodicassadellenteallafinedelperiododiriferimentoquotavincolata'] = TEMPLATE_SOURCES['fondocassadaidatisiope']
 
-# Nuove etichette per residui datati (Esercizi precedenti n-4)
+#Nuove etichette per residui datati (Esercizi precedenti n-4)
 TEMPLATE_SOURCES['residuiattividatatieserciziprecedentin4titoloi'] = TEMPLATE_SOURCES['residuiattividatatiprecedenti2021_titolo_uno']
 TEMPLATE_SOURCES['residuiattividatatieserciziprecedentin4titoloiii'] = TEMPLATE_SOURCES['residuiattividatatiprecedenti2021_titolo_tre']
 TEMPLATE_SOURCES['residuiattividatatieserciziprecedentin4titoloiv'] = TEMPLATE_SOURCES['residuiattividatatiprecedenti2021_titolo_quattro']
 TEMPLATE_SOURCES['residuipassividatatieserciziprecedentin4'] = TEMPLATE_SOURCES['residuipassividatati']
 
-# Alias per vecchie diciture del template
+#Alias per vecchie diciture del template
 TEMPLATE_SOURCES['residuiattividatatiprecedentin4titoloi'] = TEMPLATE_SOURCES['residuiattividatatiprecedenti2021_titolo_uno']
 TEMPLATE_SOURCES['residuiattividatatiprecedenti2021titolotree'] = TEMPLATE_SOURCES['residuiattividatatiprecedenti2021_titolo_tre']
 TEMPLATE_SOURCES['residuiattividatatiprecedentin4titoloiv'] = TEMPLATE_SOURCES['residuiattividatatiprecedenti2021_titolo_quattro']
 
-# Alias per riga 36 (indicatore 4.1 spesa del personale)
+#Alias per riga 36 (indicatore 4.1 spesa del personale)
 TEMPLATE_SOURCES['incidenzaspesapersonalesuspesacorrente40vindicatore41'] = TEMPLATE_SOURCES['incidenzaspesapersonalesuspesacorrente']
 TEMPLATE_SOURCES['incidenzaspesapersonalesuspesacorrente40'] = TEMPLATE_SOURCES['incidenzaspesapersonalesuspesacorrente']
 
-# Alias per righe 43-44
+#Alias per righe 43-44
 TEMPLATE_SOURCES['ufficioavvocaturaavvocatura'] = TEMPLATE_SOURCES['ufficioavvocatura']
 

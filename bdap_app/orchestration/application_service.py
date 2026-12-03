@@ -1,4 +1,4 @@
-"""Servizio applicativo condiviso usato dai punti d'ingresso CLI/GUI/Web."""
+#Servizio applicativo condiviso usato dai punti d'ingresso CLI/GUI/Web.
 
 from __future__ import annotations
 import argparse
@@ -14,7 +14,7 @@ from .cli_discovery import (
 )
 from .cli_pipeline import run_pipeline
 
-# Oggetto richiesta usato per disaccoppiare l'interfaccia del servizio dal parsing degli argomenti CLI e dai default.
+#Oggetto richiesta usato per disaccoppiare l'interfaccia del servizio dal parsing degli argomenti CLI e dai default.
 @dataclass(frozen=True)
 class AutomationRequest:
     workspace_root: Path
@@ -30,19 +30,23 @@ class AutomationRequest:
     output: Optional[Path] = None
 
 
+#Costruisce gli argomenti a runtime ed esegue la pipeline senza dipendere dai default del parser CLI.
 class BdapApplicationService:
-    # Costruisce gli argomenti a runtime ed esegue la pipeline senza dipendere dai default del parser CLI.
+    #Inizializza il servizio applicativo con la directory radice del progetto
     def __init__(self, project_root: Path) -> None:
         self.project_root = project_root
 
+    #Restituisce le cartelle base dei comuni individuati nel workspace
     def list_comuni(self, workspace_root: Path) -> list[Path]:
         return discover_comune_base_dirs(workspace_root)
 
+    #Individua gli anni disponibili per il comune specificato
     def discover_years(self, workspace_root: Path, comune: str) -> list[int]:
         base_dir = resolve_base_dir_for_comune(workspace_root, comune)
         bdap_dir = infer_bdap_dir(base_dir)
         return sorted(discover_bdap_files_by_year(bdap_dir).keys())
 
+    #Costruisce gli argomenti completi della pipeline a partire da AutomationRequest
     def build_args(self, request: AutomationRequest) -> argparse.Namespace:
         comune = request.comune.strip()
         if not comune:
@@ -53,8 +57,8 @@ class BdapApplicationService:
         discovered = discover_bdap_files_by_year(bdap_dir)
         default_bdap = next(iter(discovered.values()), bdap_dir / "Rend.xlsx")
 
-        # Compila sempre a partire dal template del progetto per evitare
-        # di riutilizzare cartelle di lavoro di analisi precedentemente compilate.
+        #Compila sempre a partire dal template del progetto per evitare
+        #di riutilizzare cartelle di lavoro di analisi precedentemente compilate.
         template = resolve_default_template_path(
             workspace_root=request.workspace_root,
             project_root=self.project_root,
@@ -74,7 +78,7 @@ class BdapApplicationService:
         selected_years = tuple(sorted(set(int(year) for year in request.selected_years)))
         years_arg = ",".join(str(year) for year in selected_years) if selected_years else None
 
-        # Costruisce argparse.Namespace da passare alla pipeline, assicurando che tutti i campi necessari siano valorizzati.
+        #Costruisce argparse.Namespace da passare alla pipeline, assicurando che tutti i campi necessari siano valorizzati.
         args = argparse.Namespace()
         args.workspace_root = request.workspace_root
         args.comune = comune
@@ -90,6 +94,7 @@ class BdapApplicationService:
         args.all_years = bool(request.all_years) and not bool(years_arg)
         return args
 
+    #Costruisce gli argomenti ed esegue la pipeline di automazione
     def run(
         self,
         request: AutomationRequest,

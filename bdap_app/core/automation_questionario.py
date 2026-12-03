@@ -1,4 +1,4 @@
-"""Helper per la scoperta del workbook `questionario`."""
+#Helper per la scoperta del workbook `questionario`.
 
 import logging
 import re
@@ -48,8 +48,8 @@ QUESTIONARIO_ACTIVE_SPECIAL_KEYS = {
     'debitocomplessivocontratto',
     'contrazionenuovimutui',
 }
+#Trova la colonna dell'anno nel questionario cercando verso l'alto dalla riga base.
 def _resolve_questionario_year_column(ws_bdap, target_year: int, base_row: int, max_search_rows: int = 20, start_col: int = 1) -> Optional[int]:
-    """Trova la colonna dell'anno nel questionario cercando verso l'alto dalla riga base."""
     return find_year_column_near_row(
         ws_bdap,
         target_year,
@@ -60,8 +60,8 @@ def _resolve_questionario_year_column(ws_bdap, target_year: int, base_row: int, 
     )
 
 
+#Risolve il valore per celle formula che fanno riferimento a DATI tramite SCARTO(...).
 def _resolve_questionario_formula_value(wb_formula, ws_formula, cell_ref: str):
-    """Risolve il valore per celle formula che fanno riferimento a DATI tramite SCARTO(...)."""
     try:
         formula_value = ws_formula[cell_ref].value
     except Exception:
@@ -80,13 +80,11 @@ def _resolve_questionario_formula_value(wb_formula, ws_formula, cell_ref: str):
     return ws_data.cell(row=row_idx, column=col_idx).value
 
 
+#Trova la cella contenente il titolo della sezione Analisi dei residui attivi o passivi.
+#La ricerca è case-insensitive e ignora numeri di capitolo variabili (es. '39.', '40.', '44.')
+#e spazi multipli.
+#Restituisce (row, col) o None se non trovata.
 def find_residui_table_header(ws, tipo_tabella: str = "attivi") -> Optional[tuple[int, int]]:
-    """Trova la cella contenente il titolo della sezione Analisi dei residui attivi o passivi.
-
-    La ricerca è case-insensitive e ignora numeri di capitolo variabili (es. '39.', '40.', '44.')
-    e spazi multipli.
-    Restituisce (row, col) o None se non trovata.
-    """
     keyword = "analisi dei residui passivi" if "passiv" in str(tipo_tabella or "").lower() else "analisi dei residui attivi"
     keyword_norm = normalize_text(keyword)
 
@@ -102,13 +100,11 @@ def find_residui_table_header(ws, tipo_tabella: str = "attivi") -> Optional[tupl
     return None
 
 
+#Identifica la colonna target (Anno o Precedenti) esaminando le 2-3 righe successive all'intestazione tabella.
+#Per i residui datati (esercizi precedenti), cerca 'precedenti' o 'esercizi precedenti'
+#(default colonna C / 3).
+#Se colonna_target è un anno specifico, cerca il valore numerico dell'anno corrispondente.
 def find_residui_column(ws, table_header_row: int, colonna_target: Optional[object] = "precedenti") -> Optional[int]:
-    """Identifica la colonna target (Anno o Precedenti) esaminando le 2-3 righe successive all'intestazione tabella.
-
-    Per i residui datati (esercizi precedenti), cerca 'precedenti' o 'esercizi precedenti'
-    (default colonna C / 3).
-    Se colonna_target è un anno specifico, cerca il valore numerico dell'anno corrispondente.
-    """
     target_str = str(colonna_target or "precedenti").strip().lower()
 
     target_year = None
@@ -134,7 +130,7 @@ def find_residui_column(ws, table_header_row: int, colonna_target: Optional[obje
                         return c
         return None
 
-    # Scansione dinamica per l'etichetta 'precedenti' / 'esercizi precedenti'
+    #Scansione dinamica per l'etichetta 'precedenti' / 'esercizi precedenti'
     for r in range(start_row, end_row + 1):
         for c in range(1, max_col + 1):
             val = ws.cell(row=r, column=c).value
@@ -143,12 +139,12 @@ def find_residui_column(ws, table_header_row: int, colonna_target: Optional[obje
                 if "precedent" in txt or "es. prec" in txt:
                     return c
 
-    # Default a colonna C (3) se non trovata esplicitamente nell'header
+    #Default a colonna C (3) se non trovata esplicitamente nell'header
     return 3
 
 
+#Estrae il numero del titolo (1..9) da stringhe come 'TITOLO I', 'Titolo 3', 'titolo_uno', ecc.
 def _normalize_titolo_num(titolo: str) -> Optional[int]:
-    """Estrae il numero del titolo (1..9) da stringhe come 'TITOLO I', 'Titolo 3', 'titolo_uno', ecc."""
     t = str(titolo or "").strip().lower()
     word_map = {
         'uno': 1, 'due': 2, 'tre': 3, 'quattro': 4, 'cinque': 5,
@@ -179,8 +175,8 @@ def _normalize_titolo_num(titolo: str) -> Optional[int]:
     return None
 
 
+#Verifica se il valore di una cella corrisponde al Titolo richiesto con matching delimitato.
 def _cell_matches_titolo(cell_value: object, target_num: int) -> bool:
-    """Verifica se il valore di una cella corrisponde al Titolo richiesto con matching delimitato."""
     if cell_value is None:
         return False
     txt = str(cell_value).strip().lower()
@@ -212,11 +208,9 @@ def _cell_matches_titolo(cell_value: object, target_num: int) -> bool:
     return False
 
 
+#Cerca nella colonna delle descrizioni (colonna B o A) la riga del Titolo richiesto.
+#Parte dalla riga successiva all'intestazione tabella e cerca fino a 'totali' o circa 25 righe.
 def find_residui_row(ws, table_header_row: int, titolo: str) -> Optional[int]:
-    """Cerca nella colonna delle descrizioni (colonna B o A) la riga del Titolo richiesto.
-
-    Parte dalla riga successiva all'intestazione tabella e cerca fino a 'totali' o circa 25 righe.
-    """
     target_num = _normalize_titolo_num(titolo)
     if target_num is None:
         return None
@@ -240,16 +234,14 @@ def find_residui_row(ws, table_header_row: int, titolo: str) -> Optional[int]:
     return None
 
 
+#Risolve dinamicamente la cella (riga, colonna, ref) a matrice (INDICE/CONFRONTA).
+#Restituisce (row_idx, col_idx, 'C71') o None.
 def resolve_dynamic_residui_cell(
     ws,
     tipo_tabella: str = "attivi",
     titolo: str = "TITOLO I",
     colonna_target: Optional[object] = "precedenti",
 ) -> Optional[tuple[int, int, str]]:
-    """Risolve dinamicamente la cella (riga, colonna, ref) a matrice (INDICE/CONFRONTA).
-
-    Restituisce (row_idx, col_idx, 'C71') o None.
-    """
     header = find_residui_table_header(ws, tipo_tabella)
     if header is None:
         return None
@@ -267,6 +259,7 @@ def resolve_dynamic_residui_cell(
     return row_idx, col_idx, cell_ref
 
 
+#Risolve valore raw, numerico e cell_ref tramite matrice dinamica 2D con supporto formula SCARTO.
 def resolve_residui_datati_value(
     ws_data,
     ws_formula=None,
@@ -275,7 +268,6 @@ def resolve_residui_datati_value(
     colonna_target: Optional[object] = "precedenti",
     formula_wb=None,
 ) -> tuple[Optional[object], Optional[object], Optional[str]]:
-    """Risolve valore raw, numerico e cell_ref tramite matrice dinamica 2D con supporto formula SCARTO."""
     res = resolve_dynamic_residui_cell(ws_data, tipo_tabella, titolo, colonna_target)
     if res is None:
         return None, None, None
@@ -294,8 +286,8 @@ def resolve_residui_datati_value(
     return val, val_num, cell_ref
 
 
+#Trova la riga specifica del Titolo all'interno della tabella Analisi dei residui attivi o passivi.
 def _find_residui_datati_row(ws, titolo: str, is_passivi: bool = False) -> Optional[int]:
-    """Trova la riga specifica del Titolo all'interno della tabella Analisi dei residui attivi o passivi."""
     tipo = "passivi" if is_passivi else "attivi"
     hdr = find_residui_table_header(ws, tipo)
     if hdr is not None:
@@ -320,8 +312,8 @@ def _find_residui_datati_row(ws, titolo: str, is_passivi: bool = False) -> Optio
     return None
 
 
+#Risolve dinamicamente l'incrocio tra la riga 'di cui cassa vincolata' e la colonna dell'anno target.
 def resolve_dynamic_cassa_vincolata_cell(ws, year: int) -> Optional[tuple[int, int, str]]:
-    """Risolve dinamicamente l'incrocio tra la riga 'di cui cassa vincolata' e la colonna dell'anno target."""
     target_row = None
     for r in range(1, ws.max_row + 1):
         for c in range(1, min(ws.max_column or 5, 5) + 1):
@@ -337,7 +329,7 @@ def resolve_dynamic_cassa_vincolata_cell(ws, year: int) -> Optional[tuple[int, i
     if target_row is None:
         return None
 
-    # Cerca la colonna dell'anno nelle righe sopra la riga target (fino a 15 righe sopra)
+    #Cerca la colonna dell'anno nelle righe sopra la riga target (fino a 15 righe sopra)
     target_col = None
     start_r = max(1, target_row - 15)
     for r in range(target_row - 1, start_r - 1, -1):
@@ -356,8 +348,8 @@ def resolve_dynamic_cassa_vincolata_cell(ws, year: int) -> Optional[tuple[int, i
     return target_row, target_col, cell_ref
 
 
+#Risolve dinamicamente la cella per la percentuale riscossioni sanzioni codice della strada.
 def resolve_dynamic_sanzioni_cds_cell(ws, year: int) -> Optional[tuple[int, int, str]]:
-    """Risolve dinamicamente la cella per la percentuale riscossioni sanzioni codice della strada."""
     section_row = None
     for r in range(1, ws.max_row + 1):
         for c in range(1, min(ws.max_column or 5, 5) + 1):
@@ -406,8 +398,8 @@ def resolve_dynamic_sanzioni_cds_cell(ws, year: int) -> Optional[tuple[int, int,
     return perc_row, year_col, cell_ref
 
 
+#Risolve dinamicamente la cella per la tabella cassa (anticipazione di tesoreria).
 def resolve_dynamic_anticipazione_cassa_cell(ws, year: int, item_key: str) -> Optional[tuple[int, int, str]]:
-    """Risolve dinamicamente la cella per la tabella cassa (anticipazione di tesoreria)."""
     target_row = None
     if item_key == 'somma':
         for r in range(1, min(ws.max_row or 1, 100)):
@@ -469,8 +461,8 @@ def resolve_dynamic_anticipazione_cassa_cell(ws, year: int, item_key: str) -> Op
     return target_row, year_col, cell_ref
 
 
+#Risolve dinamicamente la cella per la domanda FAL nel questionario.
 def resolve_dynamic_fal_cell(ws, year: int) -> Optional[tuple[int, int, str]]:
-    """Risolve dinamicamente la cella per la domanda FAL nel questionario."""
     target_row = None
     label_col = 1
     for r in range(1, ws.max_row + 1):
@@ -505,8 +497,8 @@ def resolve_dynamic_fal_cell(ws, year: int) -> Optional[tuple[int, int, str]]:
     return target_row, ans_col, cell_ref
 
 
+#Risolve dinamicamente la cella per l'incidenza % sul totale dei primi tre titoli (< 10%).
 def resolve_dynamic_indebitamento_incidenza_cell(ws, year: int) -> Optional[tuple[int, int, str]]:
-    """Risolve dinamicamente la cella per l'incidenza % sul totale dei primi tre titoli (< 10%)."""
     target_row = None
     label_col = 1
     for r in range(1, ws.max_row + 1):
@@ -538,8 +530,8 @@ def resolve_dynamic_indebitamento_incidenza_cell(ws, year: int) -> Optional[tupl
     return target_row, ans_col, cell_ref
 
 
+#Risolve dinamicamente la cella per contrazionenuovimutui (Debito complessivo contratto).
 def resolve_dynamic_debito_mutui_cell(ws, year: int) -> Optional[tuple[int, int, str]]:
-    """Risolve dinamicamente la cella per contrazionenuovimutui (Debito complessivo contratto)."""
     target_row = None
     label_col = 1
     for r in range(1, ws.max_row + 1):
@@ -583,14 +575,14 @@ def resolve_dynamic_debito_mutui_cell(ws, year: int) -> Optional[tuple[int, int,
                         break
 
     if target_col is None:
-        target_col = 5  # default colonna E
+        target_col = 5  #Default colonna E
 
     cell_ref = f"{get_column_letter(target_col)}{target_row}"
     return target_row, target_col, cell_ref
 
 
+#Trova la cella di risposta Si/No per una domanda nel foglio spesa del personale.
 def resolve_dynamic_spesa_personale_question_cell(ws, keyword: str) -> Optional[tuple[int, int, str]]:
-    """Trova la cella di risposta Si/No per una domanda nel foglio spesa del personale."""
     key_norm = normalize_text(keyword)
     target_row = None
     label_col = None
@@ -621,14 +613,14 @@ def resolve_dynamic_spesa_personale_question_cell(ws, keyword: str) -> Optional[
     return target_row, ans_col, cell_ref
 
 
+#Lascia vuote le righe del questionario non compilabili automaticamente.
 def _clear_questionario_manual_cell(target_cell) -> None:
-    """Lascia vuote le righe del questionario non compilabili automaticamente."""
     target_cell.value = None
     target_cell.comment = None
 
 
+#Risolve il foglio del questionario usando uno o più token oppure l'indice.
 def _resolve_questionario_sheet(source_wb, mapping: dict):
-    """Risolve il foglio del questionario usando uno o più token oppure l'indice."""
     for token in text_options(mapping.get("sheet_name_contains")):
         token_norm = normalize_text(token)
         for name in source_wb.sheetnames:
@@ -647,8 +639,8 @@ def _resolve_questionario_sheet(source_wb, mapping: dict):
     return None
 
 
+#Restituisce coppie (cella valore, cella/e intestazione anni) per tabelle alternative.
 def _questionario_table_refs(mapping: dict) -> list[tuple[str, object]]:
-    """Restituisce coppie (cella valore, cella/e intestazione anni) per tabelle alternative."""
     explicit_refs = mapping.get("table_refs")
     if isinstance(explicit_refs, (list, tuple)):
         pairs: list[tuple[str, object]] = []
@@ -669,6 +661,7 @@ def _questionario_table_refs(mapping: dict) -> list[tuple[str, object]]:
     return []
 
 
+#Risolve un riferimento di fallback nel questionario individuando foglio e riga tramite etichetta
 def _resolve_fallback_display_ref(source_wb, formula_wb, year: int, fallback_mapping: dict):
     ws_source = _resolve_questionario_sheet(source_wb, fallback_mapping)
     if ws_source is None:
@@ -728,10 +721,32 @@ def _resolve_fallback_display_ref(source_wb, formula_wb, year: int, fallback_map
     return candidate, candidate_num, candidate_ref or actual_ref, ws_source.title
 
 
+_QUESTIONARIO_DISCOVERY_CACHE: dict[tuple[str, int, str], Optional[Path]] = {}
+_QUESTIONARIO_CANDIDATES_CACHE: dict[tuple[str, bool], dict[Path, int]] = {}
+
+
+#Svuota la cache di scoperta dei questionari (da chiamare a inizio/fine pipeline).
+def clear_questionario_discovery_cache() -> None:
+    _QUESTIONARIO_DISCOVERY_CACHE.clear()
+    _QUESTIONARIO_CANDIDATES_CACHE.clear()
+
+
+#Localizza il workbook 'questionario' per l'anno richiesto nella stessa directory del BDAP.
 def _discover_questionario_workbook(bdap_path: Optional[Path], year: int, special_key: Optional[str] = None) -> Optional[Path]:
-    """Localizza il workbook 'questionario' per l'anno richiesto nella stessa directory del BDAP."""
     if bdap_path is None:
         logger.debug("_discover_questionario_workbook: bdap_path is None")
+        return None
+    cache_key = (str(bdap_path.parent), int(year), str(special_key or ""))
+    if cache_key in _QUESTIONARIO_DISCOVERY_CACHE:
+        return _QUESTIONARIO_DISCOVERY_CACHE[cache_key]
+    result = _discover_questionario_workbook_uncached(bdap_path, year, special_key=special_key)
+    _QUESTIONARIO_DISCOVERY_CACHE[cache_key] = result
+    return result
+
+
+#Implementazione non cachata di scoperta del file questionario.
+def _discover_questionario_workbook_uncached(bdap_path: Optional[Path], year: int, special_key: Optional[str] = None) -> Optional[Path]:
+    if bdap_path is None:
         return None
     base_dir = bdap_path.parent
     logger.debug(f"_discover_questionario_workbook: searching in {base_dir} for year={year}, special_key={special_key}")
@@ -739,10 +754,12 @@ def _discover_questionario_workbook(bdap_path: Optional[Path], year: int, specia
         logger.debug(f"_discover_questionario_workbook: base_dir does not exist or is not a dir: {base_dir}")
         return None
 
+    #Estrae gli anni a quattro cifre dal nome del file del questionario
     def _extract_years(path: Path) -> set[int]:
         text = f"{path.name} {path.stem}"
         return {int(m) for m in re.findall(r"(19\d{2}|20\d{2})", text)}
 
+    #Calcola la chiave di priorità di un file questionario in base agli anni nel nome
     def _filename_year_priority(path: Path) -> tuple[int, int, str]:
         years_in_name = sorted(_extract_years(path))
         if year in years_in_name:
@@ -758,8 +775,8 @@ def _discover_questionario_workbook(bdap_path: Optional[Path], year: int, specia
 
         return 3, 9999, path.name.lower()
 
+    #Legge gli anni dalla riga di intestazione indicata dalla mappatura.
     def _candidate_table_years(path: Path) -> set[int]:
-        """Legge gli anni dalla riga di intestazione indicata dalla mappatura."""
         if not special_key or special_key not in TEMPLATE_SOURCES:
             return set()
 
@@ -784,23 +801,30 @@ def _discover_questionario_workbook(bdap_path: Optional[Path], year: int, specia
         years: set[int] = set()
         try:
             wb_temp = load_workbook(path, read_only=True, data_only=True)
-            ws_temp = _resolve_questionario_sheet(wb_temp, mapping) or wb_temp.active
-            max_col = ws_temp.max_column or 12
-            rows_to_scan: set[int] = set()
-            for row_idx in header_rows:
-                for offset in range(-row_tol, row_tol + 1):
-                    candidate_row = row_idx + offset
-                    if candidate_row >= 1:
-                        rows_to_scan.add(candidate_row)
+            try:
+                ws_temp = _resolve_questionario_sheet(wb_temp, mapping) or wb_temp.active
+                max_col = ws_temp.max_column or 12
+                rows_to_scan: set[int] = set()
+                for row_idx in header_rows:
+                    for offset in range(-row_tol, row_tol + 1):
+                        candidate_row = row_idx + offset
+                        if candidate_row >= 1:
+                            rows_to_scan.add(candidate_row)
 
-            for row_idx in sorted(rows_to_scan):
-                for col_idx in range(1, max_col + 1):
-                    year_value = _coerce_year_value_importocassa(
-                        ws_temp.cell(row=row_idx, column=col_idx).value
-                    )
-                    if year_value is not None:
-                        years.add(year_value)
-            wb_temp.close()
+                if rows_to_scan:
+                    min_r, max_r = min(rows_to_scan), max(rows_to_scan)
+                    for r_offset, row_values in enumerate(
+                        ws_temp.iter_rows(min_row=min_r, max_row=max_r, max_col=max_col, values_only=True),
+                        start=min_r,
+                    ):
+                        if r_offset not in rows_to_scan:
+                            continue
+                        for val in row_values:
+                            year_value = _coerce_year_value_importocassa(val)
+                            if year_value is not None:
+                                years.add(year_value)
+            finally:
+                wb_temp.close()
         except Exception:
             return set()
         return years
@@ -814,11 +838,13 @@ def _discover_questionario_workbook(bdap_path: Optional[Path], year: int, specia
 
     table_years_cache: dict[Path, set[int]] = {}
 
+    #Restituisce gli anni presenti nella tabella del questionario usando la cache locale
     def _cached_table_years(path: Path) -> set[int]:
         if path not in table_years_cache:
             table_years_cache[path] = _candidate_table_years(path)
         return table_years_cache[path]
 
+    #Calcola la chiave di ordinamento per scegliere il file questionario migliore
     def _candidate_sort_key(path: Path) -> tuple:
         filename_priority = _filename_year_priority(path)
         root_priority = candidates_by_path[path]
@@ -849,59 +875,68 @@ def _discover_questionario_workbook(bdap_path: Optional[Path], year: int, specia
 
         return (1, root_priority, *filename_priority)
 
+    #Valida l'anno target dalle celle specifiche per special_key, oppure dal nome file.
     def _candidate_year_matches(path: Path) -> bool:
-        """Valida l'anno target dalle celle specifiche per special_key, oppure dal nome file."""
         try:
             wb_temp = load_workbook(path, read_only=True, data_only=True)
-            found_year = False
-            ws_temp = wb_temp.active
-            
-            # Se special_key ha celle specifiche, controlla lì
-            if special_key and special_key in TEMPLATE_SOURCES:
-                mapping = TEMPLATE_SOURCES[special_key]
-                ws_temp = _resolve_questionario_sheet(wb_temp, mapping) or ws_temp
+            try:
+                found_year = False
+                ws_temp = wb_temp.active
 
-                table_refs = _questionario_table_refs(mapping)
-                if table_refs:
-                    year_parser = _coerce_year_value_importocassa if special_key == "importocassavincolata" else _coerce_year_value
-                    for _, year_ref in table_refs:
-                        year_cells = year_ref if isinstance(year_ref, (list, tuple)) else [year_ref]
-                        for cell_ref in year_cells:
-                            try:
-                                row, col = coordinate_to_tuple(str(cell_ref))
-                                val = ws_temp.cell(row=row, column=col).value
-                                if year_parser(val) == year:
-                                    found_year = True
-                                    break
-                            except Exception:
-                                pass
-                        if found_year:
+                #Raccoglie le coordinate specifiche da verificare in una singola scansione iter_rows
+                target_coords: list[tuple[int, int]] = []
+                year_parser = _coerce_year_value
+                if special_key and special_key in TEMPLATE_SOURCES:
+                    mapping = TEMPLATE_SOURCES[special_key]
+                    ws_temp = _resolve_questionario_sheet(wb_temp, mapping) or ws_temp
+                    table_refs = _questionario_table_refs(mapping)
+                    if table_refs:
+                        year_parser = _coerce_year_value_importocassa if special_key == "importocassavincolata" else _coerce_year_value
+                        for _, year_ref in table_refs:
+                            year_cells = year_ref if isinstance(year_ref, (list, tuple)) else [year_ref]
+                            for cell_ref in year_cells:
+                                try:
+                                    r, c = coordinate_to_tuple(str(cell_ref))
+                                    target_coords.append((r, c))
+                                except Exception:
+                                    pass
+
+                max_row_needed = max([10] + [r for r, _ in target_coords])
+                max_col_needed = max([12] + [c for _, c in target_coords])
+                rows_by_idx: dict[int, tuple] = {}
+                target_rows_set = {r for r, _ in target_coords}
+                for r_idx, row_vals in enumerate(
+                    ws_temp.iter_rows(min_row=1, max_row=max_row_needed, max_col=max_col_needed, values_only=True),
+                    start=1,
+                ):
+                    if r_idx <= 10 or r_idx in target_rows_set:
+                        rows_by_idx[r_idx] = row_vals
+
+                for r, c in target_coords:
+                    row_vals = rows_by_idx.get(r)
+                    if row_vals is not None and c - 1 < len(row_vals):
+                        if year_parser(row_vals[c - 1]) == year:
+                            found_year = True
                             break
-            
-            # Se non trovato con year_cell_ref, scansione standard nelle prime 10 righe
-            if not found_year:
-                for r in range(1, 11):
-                    # ws_temp.max_column può essere None in modalità sola lettura; fallback a 12
-                    try:
-                        max_col = ws_temp.max_column if ws_temp.max_column is not None else 12
-                    except Exception:
-                        max_col = 12
-                    for c in range(1, min(max_col, 12) + 1):
-                        try:
-                            val = ws_temp.cell(row=r, column=c).value
+
+                if not found_year:
+                    for r_idx in range(1, 11):
+                        row_vals = rows_by_idx.get(r_idx)
+                        if not row_vals:
+                            continue
+                        for val in row_vals[:12]:
                             if _coerce_year_value(val) == year:
                                 found_year = True
                                 break
-                        except Exception:
-                            pass
-                    if found_year:
-                        break
-            
-            wb_temp.close()
+                        if found_year:
+                            break
+            finally:
+                wb_temp.close()
+
             if found_year:
                 logger.debug(f"_candidate_year_matches: {path} has year {year} in cells for special_key={special_key}")
                 return True
-            
+
             years_in_name = _extract_years(path)
             logger.debug(f"_candidate_year_matches: {path} has years in name: {years_in_name}, special_key={special_key}")
             return year in years_in_name
@@ -909,27 +944,44 @@ def _discover_questionario_workbook(bdap_path: Optional[Path], year: int, specia
             logger.debug(f"_candidate_year_matches: Exception checking {path}: {e}")
             return False
 
+    #Determina se un file è un candidato valido per essere il questionario, escludendo BDAP, file temporanei e novità.
     def _is_questionario_candidate(path: Path) -> bool:
-        """Determina se un file è un candidato valido per essere il questionario, escludendo BDAP, file temporanei e novità."""
         if not path.is_file() or path.suffix.lower() not in {".xlsx", ".xlsm"}:
             return False
         if path == bdap_path:
             return False
-        if path.name.startswith("~$"):
+        if path.name.startswith("~$") or path.name.startswith("._") or "__MACOSX" in path.parts:
             return False
         normalized_name = normalize_text(path.name)
+        normalized_full = normalize_text(str(path))
         if "controllipost" in normalized_name:
             logger.debug(f"_is_questionario_candidate: {path} is a Controlli Post workbook")
             return False
         if "novit" in normalized_name:
             logger.debug(f"_is_questionario_candidate: {path} is a Novità file, excluded")
             return False
-        is_candidate = "questionario" in normalize_text(str(path))
+        if (
+            "debitifuoribilancio" in normalized_full
+            or "fuoribilancio" in normalized_full
+            or "debiti" in normalized_name
+            or "questionarioperiodico" in normalized_name
+            or ("periodico" in normalized_name and "consuntivo" not in normalized_name and "bilancio" not in normalized_name)
+            or re.search(r"\bdbf\b", path.stem, re.IGNORECASE)
+        ):
+            logger.debug(f"_is_questionario_candidate: {path} is a Debiti Fuori Bilancio workbook, excluded")
+            return False
+        is_candidate = "questionario" in normalized_full
         if not is_candidate:
             logger.debug(f"_is_questionario_candidate: {path} does not contain 'questionario'")
-        return is_candidate
+            return False
+        if "consuntivo" not in normalized_name:
+            from .automation_questionario_debiti import is_dbf_workbook_by_sheets
+            if is_dbf_workbook_by_sheets(path):
+                logger.debug(f"_is_questionario_candidate: {path} detected as DBF by sheet structure, excluded")
+                return False
+        return True
 
-    # Determina le root directories da cercare
+    #Determina le root directories da cercare
     if special_key == "importocassavincolata":
         search_roots: list[Path] = [base_dir]
         if base_dir.parent.exists() and base_dir.parent.is_dir():
@@ -937,7 +989,7 @@ def _discover_questionario_workbook(bdap_path: Optional[Path], year: int, specia
         if base_dir.parent.parent.exists() and base_dir.parent.parent.is_dir():
             search_roots.append(base_dir.parent.parent)
 
-        # Preserva l'ordine rimuovendo i duplicati.
+        #Preserva l'ordine rimuovendo i duplicati.
         unique_roots: list[Path] = []
         seen_roots: set[Path] = set()
         for root in search_roots:
@@ -950,7 +1002,7 @@ def _discover_questionario_workbook(bdap_path: Optional[Path], year: int, specia
             seen_roots.add(resolved)
             unique_roots.append(root)
     else:
-        # Parte dalla cartella BDAP ed espande la ricerca solo alle cartelle genitore adiacenti.
+        #Parte dalla cartella BDAP ed espande la ricerca solo alle cartelle genitore adiacenti.
         candidate_roots: list[Path] = [base_dir]
         try:
             if base_dir.parent.exists() and base_dir.parent.is_dir():
@@ -960,14 +1012,14 @@ def _discover_questionario_workbook(bdap_path: Optional[Path], year: int, specia
         except Exception:
             pass
 
-        # Se il file BDAP si trova in una cartella denominata 'datibdap', considera anche il genitore
+        #Se il file BDAP si trova in una cartella denominata 'datibdap', considera anche il genitore
         try:
             if normalize_text(base_dir.name) == "datibdap" and base_dir.parent.exists() and base_dir.parent.is_dir():
                 candidate_roots.append(base_dir.parent)
         except Exception:
             pass
 
-        # Preserva l'ordine e rimuove i duplicati
+        #Preserva l'ordine e rimuove i duplicati
         unique_roots = []
         seen_roots: set[Path] = set()
         for root in candidate_roots:
@@ -982,42 +1034,43 @@ def _discover_questionario_workbook(bdap_path: Optional[Path], year: int, specia
     
     logger.debug(f"_discover_questionario_workbook: search_roots = {unique_roots}")
     
-    candidates_by_path: dict[Path, int] = {}
-    for root_priority, root in enumerate(unique_roots):
-        for pattern in ("*.xlsx", "*.xlsm"):
-            for candidate in root.rglob(pattern):
-                if _is_questionario_candidate(candidate):
-                    current_priority = candidates_by_path.get(candidate)
-                    if current_priority is None or root_priority < current_priority:
-                        candidates_by_path[candidate] = root_priority
-    
+    cand_cache_key = (str(base_dir), special_key == "importocassavincolata")
+    if cand_cache_key in _QUESTIONARIO_CANDIDATES_CACHE:
+        candidates_by_path = _QUESTIONARIO_CANDIDATES_CACHE[cand_cache_key]
+    else:
+        candidates_by_path = {}
+        for root_priority, root in enumerate(unique_roots):
+            for pattern in ("*.xlsx", "*.xlsm"):
+                for candidate in root.rglob(pattern):
+                    if _is_questionario_candidate(candidate):
+                        current_priority = candidates_by_path.get(candidate)
+                        if current_priority is None or root_priority < current_priority:
+                            candidates_by_path[candidate] = root_priority
+        _QUESTIONARIO_CANDIDATES_CACHE[cand_cache_key] = candidates_by_path
+
     logger.debug(f"_discover_questionario_workbook: candidates matching 'questionario': {set(candidates_by_path)}")
-    
-    candidates = sorted(candidates_by_path, key=_candidate_sort_key)
-    if not candidates:
-        logger.debug(f"_discover_questionario_workbook: no candidates found")
+
+    #Filtra subito i candidati il cui nome contiene l'anno richiesto: evita di aprire
+    #con load_workbook(read_only=True) i file di altri anni durante il sort.
+    year_matching_candidates = [c for c in candidates_by_path if year in _extract_years(c)]
+    if not year_matching_candidates:
+        logger.debug(f"_discover_questionario_workbook: no candidate filename contains target year {year}")
         return None
 
-    
-    for candidate in candidates:
-        if year in _extract_years(candidate) and _candidate_year_matches(candidate):
-            logger.debug(f"_discover_questionario_workbook: selected {candidate}")
-            return candidate
-
-    logger.debug(f"_discover_questionario_workbook: no candidate filename contains target year {year}")
-    return None
+    candidates = sorted(year_matching_candidates, key=_candidate_sort_key)
+    selected = candidates[0]
+    logger.debug(f"_discover_questionario_workbook: selected {selected}")
+    return selected
 
 
+#Carica (e memorizza in cache) i workbook questionario (data-only e formula) se presenti.
+#Restituisce una tupla `(wb_data, wb_formula, path)` o `(None, None, None)` se non trovati.
 def _load_questionario_workbooks(
     bdap_path: Optional[Path],
     year: int,
     special_key: Optional[str] = None,
     workbook_cache: Optional[dict[str, tuple[object, object]]] = None,
 ):
-    """Carica (e memorizza in cache) i workbook questionario (data-only e formula) se presenti.
-
-    Restituisce una tupla `(wb_data, wb_formula, path)` o `(None, None, None)` se non trovati.
-    """
     if bdap_path is None:
         return None, None, None
 
@@ -1044,6 +1097,8 @@ def _load_questionario_workbooks(
         return None, None, None
 
 
+#Handle full resolution for a `questionario` source.
+#Returns (handled: bool, delta_rows: int, wb_questionario, wb_questionario_formula, questionario_path_cache, resolved_numeric_tuple|None)
 def process_questionario_row(
     target_cell,
     bdap_path: Optional[Path],
@@ -1053,16 +1108,12 @@ def process_questionario_row(
     keep_source_reference: bool = True,
     workbook_cache: Optional[dict[str, tuple[object, object]]] = None,
 ):
-    """Handle full resolution for a `questionario` source.
-
-    Returns (handled: bool, delta_rows: int, wb_questionario, wb_questionario_formula, questionario_path_cache, resolved_numeric_tuple|None)
-    """
-    # Carica le cartelle di lavoro dalla cache
+    #Carica le cartelle di lavoro dalla cache
     wb_questionario, wb_questionario_formula, questionario_path_cache = _load_questionario_workbooks(
         bdap_path, year, special_key, workbook_cache=workbook_cache
     )
 
-    # Nessuna cartella di lavoro trovata
+    #Nessuna cartella di lavoro trovata
     if wb_questionario is None:
         if special_key in QUESTIONARIO_ACTIVE_SPECIAL_KEYS:
             _clear_questionario_manual_cell(target_cell)
@@ -1077,7 +1128,7 @@ def process_questionario_row(
     questionario_formula_wb = wb_questionario_formula
     source_file_name = questionario_path_cache.name if questionario_path_cache is not None else (bdap_path.name if bdap_path is not None else "n/d")
 
-    # Per contrazionenuovimutui e voci di debito preferisci file del questionario che includono l'anno target nel nome.
+    #Per contrazionenuovimutui e voci di debito preferisci file del questionario che includono l'anno target nel nome.
     if special_key in ("contrazionenuovimutui", "debitocomplessivocontratto", "incidenzaprime3titoli") and questionario_path_cache is not None:
         try:
             years_in_name = {int(m) for m in re.findall(r"(19\d{2}|20\d{2})", questionario_path_cache.name)}
@@ -1089,10 +1140,10 @@ def process_questionario_row(
                 questionario_path_cache.name,
                 year,
             )
-            # Continua la risoluzione di altre celle 
+            #Continua la risoluzione di altre celle
             return False, 0, wb_questionario, questionario_formula_wb, questionario_path_cache, None
 
-    # Risolve il foglio tramite corrispondenza nome o indice
+    #Risolve il foglio tramite corrispondenza nome o indice
     ws_bdap_src = _resolve_questionario_sheet(source_wb, data_source_mapping)
     has_display_fallback = bool(data_source_mapping.get("fallback_display_refs")) and "display_refs" in data_source_mapping
 
@@ -1104,10 +1155,10 @@ def process_questionario_row(
             target_cell.value = None
             target_cell.comment = None
             return True, 0, wb_questionario, questionario_formula_wb, questionario_path_cache, None
-        # Nessun foglio trovato -> lascia che il chiamante lo gestisca come non gestito
+        #Nessun foglio trovato -> lascia che il chiamante lo gestisca come non gestito
         return False, 0, wb_questionario, questionario_formula_wb, questionario_path_cache, None
 
-    # Estrazione del valore (logica speculare ad automation.py)
+    #Estrazione del valore (logica speculare ad automation.py)
     value = None
     actual_cell_ref = None
 
@@ -1140,7 +1191,7 @@ def process_questionario_row(
             value, actual_cell_ref = find_bdap_value_with_fallback(ws_bdap_src, option["cell_ref"], max_offset=row_tol)
 
     elif "display_refs" in data_source_mapping:
-        # Gestisce casi come i residui in cui devono essere visualizzate più celle con titolo
+        #Gestisce casi come i residui in cui devono essere visualizzate più celle con titolo
         display_refs = data_source_mapping["display_refs"]
         use_static_refs = parse_bool_flag(data_source_mapping.get("static_column"), default=False)
         row_tol = max(0, _coerce_int_or_default(data_source_mapping.get("row_tolerance", 2), 2))
@@ -1159,7 +1210,7 @@ def process_questionario_row(
             source_sheet_title = ws_bdap_src.title if ws_bdap_src is not None else None
 
             if ws_bdap_src is not None:
-                # 1. Tentativo di risoluzione dinamica 2D a matrice (INDICE/CONFRONTA)
+                #1. Tentativo di risoluzione dinamica 2D a matrice (INDICE/CONFRONTA)
                 is_residui_datati = (
                     "tipo_tabella" in data_source_mapping
                     or "colonna_target" in data_source_mapping
@@ -1182,7 +1233,7 @@ def process_questionario_row(
                         candidate = ws_bdap_src.cell(row=dyn_row, column=dyn_col).value
                         candidate_ref = dyn_cell_ref
 
-                # 2. Fallback alla risoluzione posizionale legacy se la ricerca dinamica non ha individuato la cella
+                #2. Fallback alla risoluzione posizionale legacy se la ricerca dinamica non ha individuato la cella
                 if candidate_ref is None and base_row is not None:
                     target_row = base_row
                     is_esercizi_prec = "eserciziprecedenti" in str(special_key or "").lower()
@@ -1190,7 +1241,7 @@ def process_questionario_row(
                     r_datati = _find_residui_datati_row(ws_bdap_src, str(title), is_passivi=is_passivi) if is_esercizi_prec else None
                     if r_datati is not None:
                         target_row = r_datati
-                        base_col = 3  # Colonna C = Esercizi Precedenti
+                        base_col = 3  #Colonna C = Esercizi Precedenti
                     else:
                         found_title_row = find_nearby_title_row(
                             ws_bdap_src,
@@ -1225,7 +1276,7 @@ def process_questionario_row(
                                 y_col = None
 
                     if not use_static_refs and y_col is None:
-                        # prova a risolvere scansionando le righe di intestazione vicine
+                        #Prova a risolvere scansionando le righe di intestazione vicine
                         try:
                             y_col = _resolve_questionario_year_column(ws_bdap_src, year, target_row, start_col=4)
                         except Exception:
@@ -1236,8 +1287,8 @@ def process_questionario_row(
                         candidate = year_cell.value
                         candidate_ref = year_cell.coordinate
                     else:
-                        # Legge il riferimento statico quando la mappatura lo richiede
-                        # oppure quando non è stata risolta una colonna anno.
+                        #Legge il riferimento statico quando la mappatura lo richiede
+                        #oppure quando non è stata risolta una colonna anno.
                         actual_ref = f"{get_column_letter(base_col)}{target_row}" if base_col else cell_ref
                         candidate, candidate_ref = find_bdap_value_with_fallback(ws_bdap_src, actual_ref, max_offset=0)
 
@@ -1326,7 +1377,7 @@ def process_questionario_row(
         return True, 1, wb_questionario, questionario_formula_wb, questionario_path_cache, None
 
     elif "cell_refs" in data_source_mapping and "cell_ref" not in data_source_mapping:
-        # Gestisce cell_refs (lista) in assenza di un singolo cell_ref
+        #Gestisce cell_refs (lista) in assenza di un singolo cell_ref
         row_tol = max(0, _coerce_int_or_default(data_source_mapping.get("row_tolerance", 1), 1))
         expected_label = data_source_mapping.get("expected_label")
         label_check_cells = data_source_mapping.get("label_check_cells")
@@ -1342,7 +1393,7 @@ def process_questionario_row(
             value = vals[0] if len(vals) == 1 else "\n".join(str(v) for v in vals)
             actual_cell_ref = ";".join(refs)
         elif expected_label:
-            # fallback: prova a individuare la riga tramite etichetta e legge quelle celle
+            #Fallback: prova a individuare la riga tramite etichetta e legge quelle celle
             label_text = expected_label[0] if isinstance(expected_label, list) else str(expected_label)
             found_row = find_nearby_title_row(
                 ws_bdap_src, label_text,
@@ -1508,15 +1559,15 @@ def process_questionario_row(
                 if value is not None:
                     break
 
-            # Fallback per "contrazionenuovimutui"
+            #Fallback per "contrazionenuovimutui"
             if special_key == "contrazionenuovimutui" and value is not None:
                 try:
-                    # Controllo che l'anno sia corretto prima di accettare il valore
+                    #Controllo che l'anno sia corretto prima di accettare il valore
                     check_ref = actual_cell_ref or (candidate_base_refs[0] if candidate_base_refs else None)
                     if check_ref:
                         r_idx, _ = coordinate_to_tuple(check_ref)
                         found_year = False
-                        # scansiona le prime 6 colonne della riga per trovare un anno corrispondente al target
+                        #Scansiona le prime 6 colonne della riga per trovare un anno corrispondente al target
                         for c in range(1, min(ws_bdap_src.max_column or 6, 6) + 1):
                             try:
                                 cell_val = ws_bdap_src.cell(row=r_idx, column=c).value
@@ -1534,10 +1585,10 @@ def process_questionario_row(
                     pass
 
     else:
-        # impostazione predefinita: tramite etichetta
+        #Impostazione predefinita: tramite etichetta
         value, actual_cell_ref = find_bdap_value_by_label(ws_bdap_src, data_source_mapping.get("label"))
 
-    # Risoluzione di fallback tramite formula
+    #Risoluzione di fallback tramite formula
     if coerce_numeric(value) in (None, 0) and questionario_formula_wb is not None:
         current_num = coerce_numeric(value)
         if current_num in (None, 0):

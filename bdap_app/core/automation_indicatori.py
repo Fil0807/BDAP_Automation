@@ -1,4 +1,4 @@
-"""Helper per scoprire e leggere il workbook degli indicatori."""
+#Helper per scoprire e leggere il workbook degli indicatori.
 
 import re
 from pathlib import Path
@@ -19,20 +19,50 @@ from ..support.value_resolver import (
 )
 
 
+#Estrae tutti gli anni a quattro cifre presenti nel nome del file
 def _extract_years(path: Path) -> set[int]:
     text = f"{path.name} {path.stem}"
     return {int(match) for match in re.findall(r"(19\d{2}|20\d{2})", text)}
 
 
+_EXCLUDED_INDICATORI_NAME_TOKENS = {
+    "analisi",
+    "compilato",
+    "controllipost",
+    "debiti",
+    "fuoribilancio",
+    "questionario",
+    "rendiconto",
+    "rendsdb",
+    "template",
+}
+
+
+#Verifica se il percorso candidato corrisponde al token del workbook ausiliario richiesto
 def _candidate_matches_token(candidate: Path, token: str) -> bool:
-    candidate_text = normalize_text(str(candidate))
-    if token in candidate_text:
-        return True
+    name_norm = normalize_text(candidate.name)
     if token == "indicatori":
-        return any(snippet in candidate_text for snippet in {"indicatori", "ind", "sintet", "sintetic"})
-    return False
+        if any(excl in name_norm for excl in _EXCLUDED_INDICATORI_NAME_TOKENS):
+            return False
+        if any(snippet in name_norm for snippet in {"indicatori", "pianoindicatori", "rendind", "sintet", "sintetic"}):
+            return True
+        if re.search(r"(?:^|[_\-\s])ind(?:[_\-\s]|$)", candidate.stem, re.IGNORECASE):
+            return True
+        parent_norm = normalize_text(candidate.parent.name)
+        return "indicatori" in parent_norm
+    candidate_text = normalize_text(str(candidate))
+    return token in candidate_text
 
 
+_AUX_WORKBOOK_CACHE: dict[tuple[str, str, int], Optional[Path]] = {}
+
+
+#Svuota la cache di scoperta dei workbook ausiliari (indicatori).
+def clear_indicatori_discovery_cache() -> None:
+    _AUX_WORKBOOK_CACHE.clear()
+
+
+#Verifica se il file candidato si riferisce all'anno richiesto controllando nome e intestazione
 def _candidate_year_matches(path: Path, year: int) -> bool:
     if year in _extract_years(path):
         return True
@@ -44,9 +74,9 @@ def _candidate_year_matches(path: Path, year: int) -> bool:
 
     try:
         ws_temp = wb_temp.active
-        for row_idx in range(1, 6):
-            for col_idx in range(1, 4):
-                if _coerce_year_value(ws_temp.cell(row=row_idx, column=col_idx).value) == year:
+        for row_vals in ws_temp.iter_rows(min_row=1, max_row=5, max_col=3, values_only=True):
+            for val in row_vals:
+                if _coerce_year_value(val) == year:
                     return True
     finally:
         wb_temp.close()
@@ -54,8 +84,22 @@ def _candidate_year_matches(path: Path, year: int) -> bool:
     return False
 
 
+#Localizza un workbook ausiliario coerente con l'anno richiesto.
 def _discover_aux_workbook(bdap_path: Optional[Path], token: str, year: int) -> Optional[Path]:
-    """Localizza un workbook ausiliario coerente con l'anno richiesto."""
+    if bdap_path is None:
+        return None
+
+    cache_key = (str(bdap_path.parent), token, int(year))
+    if cache_key in _AUX_WORKBOOK_CACHE:
+        return _AUX_WORKBOOK_CACHE[cache_key]
+
+    result = _discover_aux_workbook_uncached(bdap_path, token, year)
+    _AUX_WORKBOOK_CACHE[cache_key] = result
+    return result
+
+
+#Implementazione non cachata della scoperta di workbook ausiliari.
+def _discover_aux_workbook_uncached(bdap_path: Optional[Path], token: str, year: int) -> Optional[Path]:
     if bdap_path is None:
         return None
 
@@ -91,8 +135,8 @@ def _discover_aux_workbook(bdap_path: Optional[Path], token: str, year: int) -> 
     return candidates[0]
 
 
+#Carica il workbook indicatori se esiste per l'anno richiesto.
 def _load_indicatori_workbook(bdap_path: Optional[Path], year: int) -> tuple[Optional[object], Optional[Path]]:
-    """Carica il workbook indicatori se esiste per l'anno richiesto."""
     if bdap_path is None:
         return None, None
 
@@ -105,6 +149,7 @@ def _load_indicatori_workbook(bdap_path: Optional[Path], year: int) -> tuple[Opt
         return None, None
 
 
+#Individua nel workbook indicatori il foglio corrispondente alla mappatura
 def _resolve_indicatori_sheet(source_wb, data_source_mapping: dict):
     sheet_token = data_source_mapping.get("sheet_name_contains")
     if isinstance(sheet_token, str) and sheet_token.strip():
@@ -126,6 +171,7 @@ def _resolve_indicatori_sheet(source_wb, data_source_mapping: dict):
     return None
 
 
+#Risolve una riga con `source_workbook=indicatori`.
 def process_indicatori_row(
     target_cell,
     bdap_path: Optional[Path],
@@ -134,7 +180,6 @@ def process_indicatori_row(
     data_source_mapping: dict,
     keep_source_reference: bool = True,
 ):
-    """Risolve una riga con `source_workbook=indicatori`."""
     wb_indicatori, path = _load_indicatori_workbook(bdap_path, year)
     if wb_indicatori is None:
         if data_source_mapping.get("optional", False):

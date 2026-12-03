@@ -1,4 +1,4 @@
-"""Utility per la risoluzione dei valori BDAP."""
+#Utility per la risoluzione dei valori BDAP.
 
 import re
 from typing import Optional
@@ -10,13 +10,13 @@ from .value_formatter import coerce_numeric
 NUMERIC_LIKE_RE = re.compile(r"[+-]?(?:\d{1,3}(?:[.\s]\d{3})+|\d+)(?:[.,]\d+)?\s*%?")
 
 
+#Verifica se il valore è None o una stringa vuota.
 def is_empty_value(value) -> bool:
-    """Verifica se il valore è None o una stringa vuota."""
     return value is None or (isinstance(value, str) and value.strip() == "")
 
 
+#Verifica se il valore ha l'aspetto di un numero.
 def is_numeric_like(value: object) -> bool:
-    """Verifica se il valore ha l'aspetto di un numero."""
     if isinstance(value, (int, float)):
         return True
     if not isinstance(value, str):
@@ -24,8 +24,8 @@ def is_numeric_like(value: object) -> bool:
     return bool(NUMERIC_LIKE_RE.fullmatch(value.strip()))
 
 
+#Formatta un riferimento di cella in una descrizione leggibile.
 def format_source_location(sheet_name: str, cell_ref: str) -> str:
-    """Formatta un riferimento di cella in una descrizione leggibile."""
     if not cell_ref:
         return f"foglio {sheet_name}"
     try:
@@ -35,21 +35,17 @@ def format_source_location(sheet_name: str, cell_ref: str) -> str:
     return f"foglio {sheet_name}, riga {row_idx}, colonna {col_idx} ({cell_ref})"
 
 
+#Trova un valore numerico nel foglio BDAP confrontando l'etichetta testuale descrittiva.
+#Esegue un confronto fuzzy (tramite :func:`label_match_score`) confrontando le etichette
+#presenti nelle prime colonne del foglio, e una volta individuata la riga migliore
+#scansiona orizzontalmente a destra per identificare il valore numerico associato.
+#Args:
+#ws_bdap: Foglio di lavoro OpenPyXL.
+#label: Testo dell'etichetta contabile ricercata.
+#label_cache: Dizionario facoltativo per memorizzare i risultati ed evitare ricerche ripetute.
+#Returns:
+#Tupla ``(valore, coordinata_cella)`` oppure ``(None, None)`` se nessun candidato valido viene trovato.
 def find_bdap_value_by_label(ws_bdap, label: str, label_cache: Optional[dict] = None) -> tuple[Optional[object], Optional[str]]:
-    """Trova un valore numerico nel foglio BDAP confrontando l'etichetta testuale descrittiva.
-
-    Esegue un confronto fuzzy (tramite :func:`label_match_score`) confrontando le etichette
-    presenti nelle prime colonne del foglio, e una volta individuata la riga migliore
-    scansiona orizzontalmente a destra per identificare il valore numerico associato.
-
-    Args:
-        ws_bdap: Foglio di lavoro OpenPyXL.
-        label: Testo dell'etichetta contabile ricercata.
-        label_cache: Dizionario facoltativo per memorizzare i risultati ed evitare ricerche ripetute.
-
-    Returns:
-        Tupla ``(valore, coordinata_cella)`` oppure ``(None, None)`` se nessun candidato valido viene trovato.
-    """
     target = normalize_text(label)
     if not target:
         return None, None
@@ -58,6 +54,7 @@ def find_bdap_value_by_label(ws_bdap, label: str, label_cache: Optional[dict] = 
     if label_cache is not None and cache_key in label_cache:
         return label_cache[cache_key]
 
+    #Scansiona una riga a partire dalla colonna indicata per trovare il primo valore numerico
     def _scan_row_for_value(row_idx: int, start_col: int = 1):
         for scan_col in range(start_col, ws_bdap.max_column + 1):
             candidate_cell = ws_bdap.cell(row=row_idx, column=scan_col)
@@ -68,6 +65,7 @@ def find_bdap_value_by_label(ws_bdap, label: str, label_cache: Optional[dict] = 
                 return candidate, candidate_cell.coordinate
         return None, None
 
+    #Raccoglie le celle di etichetta che superano la soglia minima di similarità
     def _collect_candidates(max_label_cols: int):
         found = []
         capped_cols = min(max_label_cols, ws_bdap.max_column)
@@ -124,8 +122,8 @@ def find_bdap_value_by_label(ws_bdap, label: str, label_cache: Optional[dict] = 
     return result
 
 
+#Cerca nel workbook l'etichetta e restituisce il primo valore corrispondente.
 def find_bdap_value_in_workbook_by_label(wb_bdap, label: str, label_cache: Optional[dict] = None):
-    """Cerca nel workbook l'etichetta e restituisce il primo valore corrispondente."""
     for ws in wb_bdap.worksheets:
         value, actual_cell_ref = find_bdap_value_by_label(ws, label, label_cache=label_cache)
         if value is not None:
@@ -133,20 +131,16 @@ def find_bdap_value_in_workbook_by_label(wb_bdap, label: str, label_cache: Optio
     return None, None
 
 
+#Trova un valore numerico a partire da una cella base, tollerando lievi spostamenti di riga.
+#Verifica inizialmente ``base_cell_ref``. Se vuota o non numerica, scansiona le righe adiacenti
+#entro ``max_offset`` righe sopra e sotto mantenendo invariata la colonna.
+#Args:
+#ws_bdap: Foglio di lavoro OpenPyXL.
+#base_cell_ref: Coordinata di cella standard (es. ``'B28'``).
+#max_offset: Tolleranza massima di righe sopra e sotto (default: 2).
+#Returns:
+#Tupla ``(valore_numerico, coordinata_effettiva)`` oppure ``(None, None)``.
 def find_bdap_value_with_fallback(ws_bdap, base_cell_ref: str, max_offset: int = 2) -> tuple[Optional[object], Optional[str]]:
-    """Trova un valore numerico a partire da una cella base, tollerando lievi spostamenti di riga.
-
-    Verifica inizialmente ``base_cell_ref``. Se vuota o non numerica, scansiona le righe adiacenti
-    entro ``max_offset`` righe sopra e sotto mantenendo invariata la colonna.
-
-    Args:
-        ws_bdap: Foglio di lavoro OpenPyXL.
-        base_cell_ref: Coordinata di cella standard (es. ``'B28'``).
-        max_offset: Tolleranza massima di righe sopra e sotto (default: 2).
-
-    Returns:
-        Tupla ``(valore_numerico, coordinata_effettiva)`` oppure ``(None, None)``.
-    """
     try:
         row, col = coordinate_to_tuple(base_cell_ref)
     except Exception:
@@ -180,6 +174,7 @@ def find_bdap_value_with_fallback(ws_bdap, base_cell_ref: str, max_offset: int =
     return None, None
 
 
+#Cerca la riga corrispondente all'etichetta attesa nelle vicinanze della cella di riferimento
 def _find_row_by_expected_label_near_cell(
     ws_bdap,
     base_cell_ref: str,
@@ -197,6 +192,7 @@ def _find_row_by_expected_label_near_cell(
 
     expected_norm = normalize_text(expected_label)
 
+    #Calcola il punteggio di corrispondenza tra un'etichetta candidata e quella attesa
     def match_label(label_text: str) -> float:
         label_norm = normalize_text(label_text)
         if label_norm == expected_norm:
@@ -270,6 +266,20 @@ def _find_row_by_expected_label_near_cell(
     return best[1]
 
 
+#Risolve un valore contabile verificando che l'etichetta associata coincida con quella attesa.
+#Previene errori di lettura su celle spostate convalidando l'intestazione testuale
+#in ``label_check_cells`` o nelle prime colonne della riga candidata.
+#Args:
+#ws_bdap: Foglio di lavoro OpenPyXL.
+#base_cell_ref: Coordinata di cella standard (es. ``'C15'``).
+#expected_label: Stringa testuale attesa per la voce (es. ``'Totale entrate correnti'``).
+#max_row_offset: Tolleranza massima di righe da scansionare (default: 2).
+#max_label_columns: Numero massimo di colonne iniziali in cui cercare l'etichetta.
+#label_check_cells: Coordinate esplicite in cui verificare l'etichetta (es. ``['A15']``).
+#strict_expected_label: Se ``True``, richiede una corrispondenza esatta al 100%.
+#search_key_prefix: Prefisso di ricerca opzionale per la colonna A (es. codici quadro).
+#Returns:
+#Tupla ``(valore, coordinata_effettiva)`` oppure ``(None, None)``.
 def find_bdap_value_by_expected_label_near_cell(
     ws_bdap,
     base_cell_ref: str,
@@ -280,24 +290,6 @@ def find_bdap_value_by_expected_label_near_cell(
     strict_expected_label: bool = False,
     search_key_prefix: str = None,
 ) -> tuple[Optional[object], Optional[str]]:
-    """Risolve un valore contabile verificando che l'etichetta associata coincida con quella attesa.
-
-    Previene errori di lettura su celle spostate convalidando l'intestazione testuale
-    in ``label_check_cells`` o nelle prime colonne della riga candidata.
-
-    Args:
-        ws_bdap: Foglio di lavoro OpenPyXL.
-        base_cell_ref: Coordinata di cella standard (es. ``'C15'``).
-        expected_label: Stringa testuale attesa per la voce (es. ``'Totale entrate correnti'``).
-        max_row_offset: Tolleranza massima di righe da scansionare (default: 2).
-        max_label_columns: Numero massimo di colonne iniziali in cui cercare l'etichetta.
-        label_check_cells: Coordinate esplicite in cui verificare l'etichetta (es. ``['A15']``).
-        strict_expected_label: Se ``True``, richiede una corrispondenza esatta al 100%.
-        search_key_prefix: Prefisso di ricerca opzionale per la colonna A (es. codici quadro).
-
-    Returns:
-        Tupla ``(valore, coordinata_effettiva)`` oppure ``(None, None)``.
-    """
     if not expected_label:
         return None, None
     try:
@@ -305,12 +297,26 @@ def find_bdap_value_by_expected_label_near_cell(
     except Exception:
         return None, None
 
+    #Estrae e valida il valore dalla riga individuata gestendo celle vuote e casi All. a1
     def _value_from_row(row_idx: int):
         value_cell = ws_bdap.cell(row=row_idx, column=base_col)
         value = value_cell.value
         if is_empty_value(value):
             col_a_val = str(ws_bdap.cell(row=row_idx, column=1).value or "").strip().lower()
-            if col_a_val in ("no", "n") or "all. a1" in str(getattr(ws_bdap, "title", "")).lower():
+            if col_a_val in ("no", "n"):
+                return 0.0, value_cell.coordinate
+            if "all. a1" in str(getattr(ws_bdap, "title", "")).lower():
+                #Evita di trasformare in 0.0 le righe di intestazione di sezione vuote
+                #(es. "Fondo contenzioso" senza "Totale" quando si cerca "Totale Fondo contenzioso").
+                row_lbl = normalize_text(
+                    " ".join(
+                        str(ws_bdap.cell(row=row_idx, column=c).value or "")
+                        for c in range(1, min(5, ws_bdap.max_column + 1))
+                    )
+                )
+                exp_norm = normalize_text(expected_label)
+                if exp_norm.startswith("totale") and "totale" not in row_lbl:
+                    return None, None
                 return 0.0, value_cell.coordinate
             return None, None
         if isinstance(value, str) and not is_numeric_like(value):
@@ -332,8 +338,8 @@ def find_bdap_value_by_expected_label_near_cell(
     return _value_from_row(row_idx)
 
 
+#Risolve il valore di riga per etichetta, preferendo il foglio suggerito.
 def resolve_row_value_from_label(wb_bdap, row_label: str, sheet_hint: Optional[str] = None, label_cache: Optional[dict] = None):
-    """Risolve il valore di riga per etichetta, preferendo il foglio suggerito."""
     if not row_label:
         return None, None
 

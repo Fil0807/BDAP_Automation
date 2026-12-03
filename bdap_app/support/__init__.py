@@ -1,4 +1,4 @@
-"""Utility di supporto per elaborazione testi, formattazione e risoluzione regole."""
+#Utility di supporto per elaborazione testi, formattazione e risoluzione regole.
 
 from .text_utils import normalize_text, label_match_score
 from .value_formatter import format_value_italian, coerce_numeric

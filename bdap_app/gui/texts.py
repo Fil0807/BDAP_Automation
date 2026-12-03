@@ -1,4 +1,4 @@
-"""UI text constants for the desktop GUI."""
+#Costanti testuali dell'interfaccia per la GUI desktop.
 
 from __future__ import annotations
 

@@ -87,7 +87,7 @@ In questo caso il programma:
 | `fcdepluspartedisponibile` | I8 | sheet name contains `FCDE` | analysis | % FCDE + parte disponibile su residui attivi (riga 8 FCDE, riga 26 ANALISI CONTABILE) |
 | `fpvpartecorrenteal3112` | D21 | 11 | rendiconto | Fondo pluriennale vincolato per spese correnti |
 | `fpvpartecapitaleal3112` | D22 | 11 | rendiconto | Fondo pluriennale vincolato per spese in conto capitale |
-| `fondocontenzioso` | I16 | 12 | rendiconto | Totale Fondo contenzioso |
+| `fondocontenzioso` | I18 | 12 | rendiconto | Totale Fondo contenzioso |
 | `potenzialipassivita` | I26 | 12 | rendiconto | FONDO ACCANTONAMENTO PASSIVITA POTENZIALI |
 | `fondogaranziadebiticommerciali` | I23 | 12 | rendiconto | Totale Fondo di garanzia debiti commerciali (only_fill_if_found) |
 | `fondivincolaticovid` | (sum cells in col O) | 13 | rendiconto | Trasferimenti correnti … COVID-19 — somma colonna `O` |

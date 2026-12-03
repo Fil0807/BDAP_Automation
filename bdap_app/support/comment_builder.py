@@ -1,4 +1,4 @@
-"""Modulo per la generazione e formattazione dei commenti (popup triangolino rosso) nelle celle Excel."""
+#Modulo per la generazione e formattazione dei commenti (popup triangolino rosso) nelle celle Excel.
 
 import re
 from typing import Optional
@@ -6,14 +6,12 @@ from openpyxl.comments import Comment
 from openpyxl.utils.cell import coordinate_to_tuple
 
 
+#Formatta la coordinata della cella aggiungendo riga e colonna decodificate se possibile.
+#Esempio:
+#'E45' -> 'E45 (Riga 45, Colonna 5)'
+#'FCDE!D6' -> 'FCDE!D6 (Riga 6, Colonna 4)'
+#'D75+D76' -> 'D75+D76'
 def format_cell_coordinate(cell_ref: Optional[str]) -> str:
-    """Formatta la coordinata della cella aggiungendo riga e colonna decodificate se possibile.
-
-    Esempio:
-        'E45' -> 'E45 (Riga 45, Colonna 5)'
-        'FCDE!D6' -> 'FCDE!D6 (Riga 6, Colonna 4)'
-        'D75+D76' -> 'D75+D76'
-    """
     if not cell_ref:
         return ""
     ref = str(cell_ref).strip()
@@ -25,8 +23,8 @@ def format_cell_coordinate(cell_ref: Optional[str]) -> str:
         return ref
 
 
+#Estrae informazioni strutturate da una descrizione testuale sorgente preesistente.
 def parse_source_descr(source_descr: Optional[str]) -> dict[str, Optional[str]]:
-    """Estrae informazioni strutturate da una descrizione testuale sorgente preesistente."""
     result: dict[str, Optional[str]] = {
         "sheet_name": None,
         "cell_ref": None,
@@ -37,7 +35,7 @@ def parse_source_descr(source_descr: Optional[str]) -> dict[str, Optional[str]]:
         return result
 
     raw = str(source_descr).strip()
-    # Se contiene pipe, analizziamo i vari pezzi
+    #Se contiene pipe, analizziamo i vari pezzi
     parts = [p.strip() for p in raw.split("|") if p.strip()]
 
     details: list[str] = []
@@ -48,12 +46,12 @@ def parse_source_descr(source_descr: Optional[str]) -> dict[str, Optional[str]]:
             continue
 
         if lower.startswith("foglio "):
-            # es. "foglio Spese, riga 45, colonna 5 (E45)"
-            # es. "foglio FCDE, cella FCDE!D6"
-            # es. "foglio 1 RND a cella D57"
+            #es. "foglio Spese, riga 45, colonna 5 (E45)"
+            #es. "foglio FCDE, cella FCDE!D6"
+            #es. "foglio 1 RND a cella D57"
             after_foglio = part[7:].strip()
 
-            # Estrai eventuale coordinata tra parentesi es. (E45)
+            #Estrai eventuale coordinata tra parentesi es. (E45)
             paren_match = re.search(r"\(([A-Za-z]+[0-9]+)\)", after_foglio)
             if paren_match:
                 result["cell_ref"] = paren_match.group(1)
@@ -62,7 +60,7 @@ def parse_source_descr(source_descr: Optional[str]) -> dict[str, Optional[str]]:
                 result["sheet_name"] = sheet_clean
                 continue
 
-            # Estrai eventuale "cella XYZ"
+            #Estrai eventuale "cella XYZ"
             cella_match = re.search(r",?\s*cell[ae]\s+([^\s,]+)", after_foglio, flags=re.IGNORECASE)
             if cella_match:
                 result["cell_ref"] = cella_match.group(1).strip()
@@ -70,11 +68,11 @@ def parse_source_descr(source_descr: Optional[str]) -> dict[str, Optional[str]]:
                 result["sheet_name"] = sheet_clean
                 continue
 
-            # Nessuna cella trovata, è solo il nome foglio
+            #Nessuna cella trovata, è solo il nome foglio
             result["sheet_name"] = after_foglio
             continue
 
-        # Altre indicazioni (es. formule o note)
+        #Altre indicazioni (es. formule o note)
         details.append(part)
 
     if details:
@@ -83,12 +81,10 @@ def parse_source_descr(source_descr: Optional[str]) -> dict[str, Optional[str]]:
     return result
 
 
+#Calcola larghezza e altezza generose (in pixel) per il box del commento in Excel.
+#Imposta una larghezza minima di 450px e un'altezza minima di 170px,
+#adattandosi se il testo contiene linee particolarmente lunghe o numerose.
 def calculate_comment_dimensions(text: Optional[str]) -> tuple[int, int]:
-    """Calcola larghezza e altezza generose (in pixel) per il box del commento in Excel.
-
-    Imposta una larghezza minima di 450px e un'altezza minima di 170px,
-    adattandosi se il testo contiene linee particolarmente lunghe o numerose.
-    """
     if not text:
         return 450, 170
     lines = text.split("\n")
@@ -98,17 +94,15 @@ def calculate_comment_dimensions(text: Optional[str]) -> tuple[int, int]:
     return width, height
 
 
+#Imposta o ripristina dimensioni ampie e leggibili su un commento openpyxl.
+#Risolve il problema del reset automatico di openpyxl a 144x79 pixel
+#quando un workbook viene ricaricato da disco con load_workbook.
 def ensure_comment_dimensions(comment: Comment) -> None:
-    """Imposta o ripristina dimensioni ampie e leggibili su un commento openpyxl.
-
-    Risolve il problema del reset automatico di openpyxl a 144x79 pixel
-    quando un workbook viene ricaricato da disco con load_workbook.
-    """
     if comment is None:
         return
     calc_width, calc_height = calculate_comment_dimensions(comment.text)
-    # Se il commento ha la dimensione di default openpyxl (144x79 o giù di lì),
-    # o è comunque inferiore a quella calcolata, impostiamo la dimensione generosa
+    #Se il commento ha la dimensione di default openpyxl (144x79 o giù di lì),
+    #o è comunque inferiore a quella calcolata, impostiamo la dimensione generosa
     if comment.width <= 160 or comment.height <= 90:
         comment.width = calc_width
         comment.height = calc_height
@@ -117,14 +111,13 @@ def ensure_comment_dimensions(comment: Comment) -> None:
         comment.height = max(comment.height, calc_height)
 
 
+#Scansiona tutte le celle di tutti i fogli del workbook e corregge le dimensioni
+#dei commenti (popup triangolino rosso), assicurando che non vengano salvati compressi a 144x79.
 def fix_all_comments_in_workbook(wb) -> None:
-    """Scansiona tutte le celle di tutti i fogli del workbook e corregge le dimensioni
-    dei commenti (popup triangolino rosso), assicurando che non vengano salvati compressi a 144x79.
-    """
     if wb is None:
         return
     for ws in wb.worksheets:
-        # Usa _cells se disponibile per velocità, altrimenti iter_rows
+        #Usa _cells se disponibile per velocità, altrimenti iter_rows
         cells = ws._cells.values() if hasattr(ws, "_cells") and isinstance(ws._cells, dict) else (
             cell for row in ws.iter_rows() for cell in row
         )
@@ -133,6 +126,14 @@ def fix_all_comments_in_workbook(wb) -> None:
                 ensure_comment_dimensions(cell.comment)
 
 
+#Crea un Comment openpyxl formattato a sezioni verticali con dimensioni generose e leggibili.
+#Struttura:
+#📌 FONTE DATI BDAP
+#• File:   nome_file.xlsx
+#• Foglio: Spese
+#• Cella:  E45 (Riga 45, Colonna 5)
+#• Voce:   Spese per il personale
+#• Note:   dettagli o formula
 def create_source_comment(
     source_file_name: Optional[str] = None,
     sheet_name: Optional[str] = None,
@@ -143,17 +144,7 @@ def create_source_comment(
     header: str = "FONTE DATI BDAP",
     author: str = "BDAP Automation",
 ) -> Comment:
-    """Crea un Comment openpyxl formattato a sezioni verticali con dimensioni generose e leggibili.
-
-    Struttura:
-        📌 FONTE DATI BDAP
-        • File:   nome_file.xlsx
-        • Foglio: Spese
-        • Cella:  E45 (Riga 45, Colonna 5)
-        • Voce:   Spese per il personale
-        • Note:   dettagli o formula
-    """
-    # Se sheet_name o cell_ref o label non sono forniti ma c'è source_descr, analizziamolo
+    #Se sheet_name o cell_ref o label non sono forniti ma c'è source_descr, analizziamolo
     if source_descr:
         parsed = parse_source_descr(source_descr)
         if not sheet_name and parsed.get("sheet_name"):
@@ -187,7 +178,7 @@ def create_source_comment(
     text = "\n".join(lines)
     comment = Comment(text, author=author)
 
-    # Impostazione dimensioni generose
+    #Impostazione dimensioni generose
     width, height = calculate_comment_dimensions(text)
     comment.width = width
     comment.height = height
@@ -195,8 +186,8 @@ def create_source_comment(
     return comment
 
 
+#Estrae l'elenco delle voci analitiche accantonate dal prospetto All. a1.
 def extract_a1_breakdown(wb_bdap) -> list[tuple[str, object]]:
-    """Estrae l'elenco delle voci analitiche accantonate dal prospetto All. a1."""
     if wb_bdap is None:
         return []
 
@@ -212,14 +203,14 @@ def extract_a1_breakdown(wb_bdap) -> list[tuple[str, object]]:
 
     breakdown = []
     for r in range(12, a1_sheet.max_row + 1):
-        val = a1_sheet.cell(row=r, column=9).value  # Colonna I
+        val = a1_sheet.cell(row=r, column=9).value  #Colonna I
         if val in (None, "", 0, 0.0, "0", "0,00", "0.00"):
             continue
 
         col_d = str(a1_sheet.cell(row=r, column=4).value or "").strip()
         col_b = str(a1_sheet.cell(row=r, column=2).value or "").strip()
 
-        # Ignora righe di totale complessivo
+        #Ignora righe di totale complessivo
         if "totale risorse accantonate" in col_b.lower() or "totale risorse accantonate" in col_d.lower():
             continue
 
@@ -231,6 +222,10 @@ def extract_a1_breakdown(wb_bdap) -> list[tuple[str, object]]:
     return breakdown
 
 
+#Crea un Comment openpyxl dettagliato per la parte accantonata del risultato di amministrazione.
+#Include gli estremi della cella del totale (All. a) e, se presente nel workbook BDAP
+#il prospetto All. a1, estrae e formatta analiticamente tutte le componenti non nulle,
+#lasciando una riga vuota tra 'Totale accantonato' e 'Dettaglio componenti'.
 def create_parte_accantonata_comment(
     source_file_name: Optional[str] = None,
     sheet_name: Optional[str] = None,
@@ -240,12 +235,6 @@ def create_parte_accantonata_comment(
     header: str = "FONTE DATI BDAP",
     author: str = "BDAP Automation",
 ) -> Comment:
-    """Crea un Comment openpyxl dettagliato per la parte accantonata del risultato di amministrazione.
-
-    Include gli estremi della cella del totale (All. a) e, se presente nel workbook BDAP
-    il prospetto All. a1, estrae e formatta analiticamente tutte le componenti non nulle,
-    lasciando una riga vuota tra 'Totale accantonato' e 'Dettaglio componenti'.
-    """
     lines: list[str] = [f"📌 {header}"]
 
     if source_file_name:
@@ -263,7 +252,7 @@ def create_parte_accantonata_comment(
     if breakdown:
         from .value_formatter import format_value_italian
 
-        lines.append("")  # Riga vuota richiesta esplicitamente
+        lines.append("")  #Riga vuota richiesta esplicitamente
         lines.append("• Dettaglio componenti (All. a1):")
         for item, v in breakdown:
             v_str = str(format_value_italian(v)).strip().lstrip("€").strip()

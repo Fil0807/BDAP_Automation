@@ -1,4 +1,4 @@
-"""Tkinter Themed Widgets styling configuration for desktop GUI widgets."""
+#Configurazione degli stili Tkinter Themed Widgets per la GUI desktop.
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from tkinter import font as tkfont
 from tkinter import ttk
 
 
+#Restituisce un font UI leggibile disponibile sul sistema operativo corrente.
 def resolve_ui_font_family(master=None) -> str:
-    """Return a readable UI font available on the current operating system."""
     preferred_by_platform = {
         "darwin": ("Avenir Next", "Helvetica Neue", "Arial"),
         "win32": ("Segoe UI", "Arial", "Tahoma"),
@@ -33,16 +33,16 @@ def resolve_ui_font_family(master=None) -> str:
         return "TkDefaultFont"
 
 
+#Costruisce una tupla font Tk usando una famiglia adatta alla piattaforma.
 def ui_font(master=None, size: int = 11, weight: str | None = None) -> tuple[str, int] | tuple[str, int, str]:
-    """Build a Tk font tuple using a platform-appropriate family."""
     family = resolve_ui_font_family(master)
     if weight:
         return (family, size, weight)
     return (family, size)
 
 
+#Configura tutti gli stili TTK per la GUI desktop.
 def configure_styles(style: ttk.Style) -> None:
-    """Configure all TTK styles for the desktop GUI."""
     try:
         style.theme_use("clam")
     except Exception:
@@ -50,7 +50,7 @@ def configure_styles(style: ttk.Style) -> None:
 
     master = getattr(style, "master", None)
 
-    # Palette colori moderna blu e bianca
+    #Palette colori moderna blu e bianca
     colors = {
         "bg_main": "#f0f5fa",
         "bg_panel": "#f0f5fa",
@@ -87,7 +87,7 @@ def configure_styles(style: ttk.Style) -> None:
         "field_bg": "#ffffff",
     }
 
-    # Configurazioni dei widget
+    #Configurazioni dei widget
     configs = {
         "App.TFrame": {"background": colors["bg_main"]},
         "Panel.TFrame": {"background": colors["bg_main"]},
@@ -198,11 +198,11 @@ def configure_styles(style: ttk.Style) -> None:
         },
     }
 
-    # Applica le configurazioni
+    #Applica le configurazioni
     for style_name, config in configs.items():
         style.configure(style_name, **config)
 
-    # Mappe di stato
+    #Mappe di stato
     style.map(
         "TRadiobutton",
         background=[("active", colors["bg_card"])],

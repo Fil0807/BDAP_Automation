@@ -1,4 +1,4 @@
-"""Helper di ricerca e risoluzione usati dall'automazione Excel."""
+#Helper di ricerca e risoluzione usati dall'automazione Excel.
 
 import re
 from typing import Callable, Optional, Tuple
@@ -12,8 +12,8 @@ BDAP_REFERENCE_PATTERN = re.compile(
 )
 
 
+#Analizza un riferimento BDAP testuale in (indice_foglio, riferimento_cella).
 def parse_reference(ref_text: str) -> Optional[Tuple[str, str]]:
-    """Analizza un riferimento BDAP testuale in (indice_foglio, riferimento_cella)."""
     if not isinstance(ref_text, str):
         return None
     match = BDAP_REFERENCE_PATTERN.search(ref_text)
@@ -22,16 +22,16 @@ def parse_reference(ref_text: str) -> Optional[Tuple[str, str]]:
     return match.group(1), match.group(2).upper()
 
 
+#Trova un worksheet per nome (case-insensitive).
 def find_sheet(wb, name: str):
-    """Trova un worksheet per nome (case-insensitive)."""
     for sheet_name in wb.sheetnames:
         if sheet_name.strip().lower() == name.strip().lower():
             return wb[sheet_name]
     raise ValueError(f"Sheet '{name}' not found. Available sheets: {wb.sheetnames}")
 
 
+#Risolve la regola di sorgente speciale e restituisce la chiave e la mappatura della sorgente.
 def find_source_mapping(normalized_row_label: str, sources: Optional[dict[str, dict]] = None) -> tuple[Optional[str], Optional[dict]]:
-    """Risolve la regola di sorgente speciale e restituisce la chiave e la mappatura della sorgente."""
     if not normalized_row_label:
         return None, None
     mapping_sources = sources or {}
@@ -56,14 +56,25 @@ def find_source_mapping(normalized_row_label: str, sources: Optional[dict[str, d
     return None, None
 
 
+#Restituisce la colonna con il maggior numero di riferimenti BDAP.
 def find_reference_column(ws, max_header_rows: int = 10) -> Optional[int]:
-    """Restituisce la colonna con il maggior numero di riferimenti BDAP."""
     best_col = None
     best_count = 0
-    first_data_row = min(max_header_rows + 1, ws.max_row)
-    for col_idx in range(1, ws.max_column + 1):
+    ws_max_row = ws.max_row or 0
+    ws_max_col = ws.max_column or 0
+    first_data_row = min(max_header_rows + 1, ws_max_row)
+    ws_cells = getattr(ws, "_cells", None)
+    if ws_cells is not None:
+        counts: dict[int, int] = {}
+        for (r, c), cell in ws_cells.items():
+            if r >= first_data_row and parse_reference(cell.value):
+                counts[c] = counts.get(c, 0) + 1
+        if counts:
+            best_col = max(counts, key=lambda col: counts[col])
+        return best_col
+    for col_idx in range(1, ws_max_col + 1):
         count = 0
-        for row_idx in range(first_data_row, ws.max_row + 1):
+        for row_idx in range(first_data_row, ws_max_row + 1):
             if parse_reference(ws.cell(row=row_idx, column=col_idx).value):
                 count += 1
         if count > best_count:
@@ -72,11 +83,12 @@ def find_reference_column(ws, max_header_rows: int = 10) -> Optional[int]:
     return best_col
 
 
+#Individua la colonna header contenente l'anno scansionando le righe superiori.
 def find_year_column(ws, year: int, max_header_rows: int = 10) -> Optional[int]:
-    """Individua la colonna header contenente l'anno scansionando le righe superiori."""
     candidates = {str(year), year, float(year)}
+    ws_max_col = ws.max_column or 0
     for row_idx in range(1, max_header_rows + 1):
-        for col_idx in range(1, ws.max_column + 1):
+        for col_idx in range(1, ws_max_col + 1):
             val = ws.cell(row=row_idx, column=col_idx).value
             if isinstance(val, str):
                 val = val.strip()
@@ -85,6 +97,7 @@ def find_year_column(ws, year: int, max_header_rows: int = 10) -> Optional[int]:
     return None
 
 
+#Trova la colonna dell'anno cercando nelle righe sopra una riga di valore.
 def find_year_column_near_row(
     ws,
     target_year: int,
@@ -93,7 +106,6 @@ def find_year_column_near_row(
     start_col: int = 1,
     year_parser: Callable[[object], Optional[int]] = _coerce_year_value,
 ) -> Optional[int]:
-    """Trova la colonna dell'anno cercando nelle righe sopra una riga di valore."""
     start_row = max(1, base_row - max_search_rows)
     for row_idx in range(start_row, base_row + 1):
         for col_idx in range(start_col, ws.max_column + 1):
@@ -103,14 +115,21 @@ def find_year_column_near_row(
     return None
 
 
+#Risolve un foglio usando prima un criterio `*_contains`, poi l'indice `*_idx`.
 def resolve_sheet_by_contains_or_idx(source_wb, source_mapping: dict, contains_key: str, idx_key: str) -> Optional[object]:
-    """Risolve un foglio usando prima un criterio `*_contains`, poi l'indice `*_idx`."""
     if source_wb is None or not isinstance(source_mapping, dict):
         return None
 
     sheet_name_contains = source_mapping.get(contains_key)
+    tokens: list[str] = []
     if isinstance(sheet_name_contains, str) and sheet_name_contains.strip():
-        token_norm = normalize_text(sheet_name_contains)
+        tokens = [sheet_name_contains]
+    elif isinstance(sheet_name_contains, (list, tuple)):
+        tokens = [str(item) for item in sheet_name_contains if isinstance(item, str) and item.strip()]
+    for token in tokens:
+        token_norm = normalize_text(token)
+        if not token_norm:
+            continue
         for name in source_wb.sheetnames:
             if token_norm in normalize_text(name):
                 return source_wb[name]
@@ -132,9 +151,14 @@ def resolve_sheet_by_contains_or_idx(source_wb, source_mapping: dict, contains_k
 
     if idx < 1 or idx > len(source_wb.sheetnames):
         return None
+    prefix = f"{idx} "
+    for name in source_wb.sheetnames:
+        if name.strip().startswith(prefix):
+            return source_wb[name]
     return source_wb[source_wb.sheetnames[idx - 1]]
 
 
+#Trova una riga con il titolo atteso vicino alla posizione mappata.
 def find_nearby_title_row(
     ws,
     title: str,
@@ -142,7 +166,6 @@ def find_nearby_title_row(
     base_col: Optional[int] = None,
     row_tolerance: int = 2,
 ) -> Optional[int]:
-    """Trova una riga con il titolo atteso vicino alla posizione mappata."""
     title_norm = normalize_text(title)
     if not title_norm:
         return None
@@ -160,6 +183,7 @@ def find_nearby_title_row(
     return None
 
 
+#Trova la riga che contiene l'etichetta attesa, con tolleranza e opzioni di ricerca.
 def find_row_by_expected_label(
     ws,
     expected_label: str,
@@ -167,11 +191,10 @@ def find_row_by_expected_label(
     label_check_cells=None,
     search_key_prefix: str = None,
 ) -> Optional[int]:
-    """Trova la riga che contiene l'etichetta attesa, con tolleranza e opzioni di ricerca."""
     if not expected_label:
         return None
 
-    # Se search_key_prefix è fornito, usalo per la ricerca nella colonna A (massima priorità)
+    #Se search_key_prefix è fornito, usalo per la ricerca nella colonna A (massima priorità)
     if search_key_prefix:
         for row_idx in range(1, ws.max_row + 1):
             cell_value = ws.cell(row=row_idx, column=1).value

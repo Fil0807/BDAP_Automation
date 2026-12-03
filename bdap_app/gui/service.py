@@ -1,4 +1,4 @@
-"""Desktop service layer for the GUI automation flow."""
+#Livello di servizio desktop per il flusso di automazione della GUI.
 
 from __future__ import annotations
 import argparse
@@ -7,6 +7,7 @@ from pathlib import Path
 from bdap_app.orchestration.application_service import AutomationRequest, BdapApplicationService
 
 
+#Contenitore immutabile dei dati raccolti dal modulo GUI
 @dataclass(frozen=True)
 class GuiFormData:
     workspace_root: Path
@@ -17,14 +18,14 @@ class GuiFormData:
     available_years: tuple[int, ...]
 
 
+#Adattatore tra la GUI desktop e la pipeline di automazione.
 class DesktopAutomationService:
-    """Desktop GUI to automation pipeline adapter."""
-
+    #Inizializza il servizio desktop collegandolo al servizio applicativo
     def __init__(self, project_root: Path) -> None:
         self.app_service = BdapApplicationService(project_root=project_root)
 
+    #Elenca i comuni nel workspace con i nomi inferiti.
     def list_comuni(self, workspace_root: Path) -> list[str]:
-        """List comuni from workspace with inferred names."""
         from bdap_app.orchestration.cli_discovery import (
             _is_flat_bdap_folder,
             infer_comune_name_from_bdap_dir,
@@ -48,6 +49,7 @@ class DesktopAutomationService:
                 seen_names.add(normalized_name)
         return result
 
+    #Determina il nome visualizzabile del comune a partire dal percorso individuato
     @staticmethod
     def _display_comune_name(
         *,
@@ -78,8 +80,8 @@ class DesktopAutomationService:
 
         return path.name
 
+    #Individua gli anni disponibili, eventualmente filtrati per comune.
     def discover_years(self, workspace_root: Path, comune: str | None = None) -> list[int]:
-        """Discover available years, optionally filtered by comune."""
         if comune:
             return self.app_service.discover_years(workspace_root, comune)
         
@@ -88,8 +90,8 @@ class DesktopAutomationService:
             years.update(self.app_service.discover_years(workspace_root, base_dir.name))
         return sorted(years)
 
+    #Costruisce gli argomenti di automazione dai dati del modulo GUI.
     def build_args_from_form(self, form: GuiFormData) -> argparse.Namespace:
-        """Build automation args from GUI form data."""
         comune = form.comune.strip()
         if comune.startswith("[non selezionabile]"):
             raise ValueError(
@@ -115,6 +117,7 @@ class DesktopAutomationService:
         )
         return self.app_service.build_args(request)
 
+    #Risolve gli anni selezionati dall'intervallo o dalla selezione esplicita.
     @staticmethod
     def _resolve_selected_years(
         *,
@@ -123,10 +126,9 @@ class DesktopAutomationService:
         year_from: str,
         year_to: str,
     ) -> tuple[int, ...]:
-        """Risolve gli anni selezionati dall'intervallo o dalla selezione esplicita."""
         year_from, year_to = year_from.strip(), year_to.strip()
 
-        # Prova prima la selezione per intervallo
+        #Prova prima la selezione per intervallo
         if year_from and year_to:
             start, end = int(year_from), int(year_to)
             if start > end:
@@ -140,13 +142,13 @@ class DesktopAutomationService:
         if bool(year_from) != bool(year_to):
             raise ValueError("Specifica sia Anno da che Anno a, oppure nessuno.")
 
-        # Fallback su selezione esplicita
+        #Fallback su selezione esplicita
         return tuple(sorted(set(int(y) for y in explicit_years)))
 
+    #Esegue la pipeline di automazione a partire dagli argomenti configurati.
     def run_pipeline(self, args: argparse.Namespace, log=None, progress=None) -> None:
-        """Esegue la pipeline di automazione a partire dagli argomenti configurati."""
         emit = log or (lambda _: None)
-        self.app_service.run(
+        result_args = self.app_service.run(
             AutomationRequest(
                 workspace_root=args.workspace_root,
                 comune=args.comune,
@@ -163,3 +165,4 @@ class DesktopAutomationService:
             log=emit,
             progress=progress,
         )
+        args.controlli_post_report = getattr(result_args, "controlli_post_report", None)

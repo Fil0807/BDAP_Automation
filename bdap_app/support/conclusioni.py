@@ -1,8 +1,6 @@
-"""Modulo per la gestione e compilazione del foglio CONCLUSIONI nel template finale.
-
-Estrae il nome del comune (per cella C2) e il numero di abitanti dell'ultimo
-anno analizzato (per cella C3) dai documenti sorgente (BDAP, relazioni revisori, ecc.).
-"""
+#Modulo per la gestione e compilazione del foglio CONCLUSIONI nel template finale.
+#Estrae il nome del comune (per cella C2) e il numero di abitanti dell'ultimo
+#anno analizzato (per cella C3) dai documenti sorgente (BDAP, relazioni revisori, ecc.).
 
 from __future__ import annotations
 
@@ -27,32 +25,30 @@ LOWERCASE_WORDS = {
 }
 
 
+#Pulisce e formatta il nome del comune rimuovendo prefissi e rumore.
+#Esempio:
+#'COMUNE DI GRANDOLA ED UNITI' -> 'Grandola ed Uniti'
+#'COMUNE DI GARZENO' -> 'Garzeno'
+#'APPIANO GENTILE (deliberazione PRSE)' -> 'Appiano Gentile'
 def clean_comune_name(raw: str) -> str:
-    """Pulisce e formatta il nome del comune rimuovendo prefissi e rumore.
-
-    Esempio:
-        'COMUNE DI GRANDOLA ED UNITI' -> 'Grandola ed Uniti'
-        'COMUNE DI GARZENO' -> 'Garzeno'
-        'APPIANO GENTILE (deliberazione PRSE)' -> 'Appiano Gentile'
-    """
     if not raw:
         return ""
 
     cleaned = raw.strip()
-    # Rimuovi eventuali suffissi tra parentesi es. (deliberazione PRSE) o annotazioni di demo
+    #Rimuovi eventuali suffissi tra parentesi es. (deliberazione PRSE) o annotazioni di demo
     cleaned = re.sub(r"\(.*?\)", "", cleaned).strip()
     cleaned = re.sub(r"[_]+demo\b", "", cleaned, flags=re.IGNORECASE).strip()
-    # Rimuovi underscore usati nei percorsi cartelle
+    #Rimuovi underscore usati nei percorsi cartelle
     if "_" in cleaned and " " not in cleaned:
         cleaned = cleaned.replace("_", " ").strip()
 
-    # Rimuovi prefissi 'COMUNE DI', 'COMUNE D'', 'COMUNE DEL', ecc.
+    #Rimuovi prefissi 'COMUNE DI', 'COMUNE D'', 'COMUNE DEL', ecc.
     cleaned = re.sub(r"^\s*comune\s+(?:di|d'|del|della|dei|degli|delle)?\s*", "", cleaned, flags=re.IGNORECASE).strip(" :-\t\n\r")
 
     if not cleaned:
         return ""
 
-    # Se la stringa è tutta maiuscola o tutta minuscola, converti in Title Case intelligente
+    #Se la stringa è tutta maiuscola o tutta minuscola, converti in Title Case intelligente
     if cleaned.isupper() or cleaned.islower():
         words = cleaned.split()
         title_words: list[str] = []
@@ -70,8 +66,8 @@ def clean_comune_name(raw: str) -> str:
     return cleaned
 
 
+#Estrae il nome del comune da un workbook BDAP (es. riga 7 colonna B).
 def detect_comune_from_workbook(path: Path) -> Optional[str]:
-    """Estrae il nome del comune da un workbook BDAP (es. riga 7 colonna B)."""
     try:
         wb = openpyxl.load_workbook(path, data_only=True)
     except Exception:
@@ -79,11 +75,11 @@ def detect_comune_from_workbook(path: Path) -> Optional[str]:
 
     try:
         for ws in wb.worksheets[:3]:
-            # Scansiona le prime 15 righe alla ricerca di 'denominazione ente'
+            #Scansiona le prime 15 righe alla ricerca di 'denominazione ente'
             for r in range(1, min(ws.max_row or 0, 15) + 1):
                 c1 = ws.cell(row=r, column=1).value
                 if c1 and "denominaz" in normalize_text(str(c1)):
-                    # Cerca il valore nella cella accanto o nelle prime colonne della riga
+                    #Cerca il valore nella cella accanto o nelle prime colonne della riga
                     for col_idx in range(2, min(ws.max_column or 0, 8) + 1):
                         val = ws.cell(row=r, column=col_idx).value
                         if val and str(val).strip():
@@ -96,13 +92,13 @@ def detect_comune_from_workbook(path: Path) -> Optional[str]:
     return None
 
 
+#Rileva la denominazione dell'ente cercando nei file BDAP e nei workbook locali.
 def detect_comune_name(
     search_dirs: Iterable[Path],
     bdap_files: Optional[dict[int, Path]] = None,
     fallback_comune: Optional[str] = None,
 ) -> Optional[str]:
-    """Rileva la denominazione dell'ente cercando nei file BDAP e nei workbook locali."""
-    # 1. Prova prima dai file BDAP passati esplicitamente
+    #1. Prova prima dai file BDAP passati esplicitamente
     if bdap_files:
         for year in sorted(bdap_files.keys(), reverse=True):
             p = bdap_files[year]
@@ -111,7 +107,7 @@ def detect_comune_name(
                 if detected:
                     return detected
 
-    # 2. Cerca file Rend.*.xlsx nelle directory indicate
+    #2. Cerca file Rend.*.xlsx nelle directory indicate
     for sdir in search_dirs:
         if not sdir or not sdir.exists():
             continue
@@ -128,7 +124,7 @@ def detect_comune_name(
                 if detected:
                     return detected
 
-    # 3. Fallback sul parametro comune se disponibile
+    #3. Fallback sul parametro comune se disponibile
     if fallback_comune:
         cleaned_fallback = clean_comune_name(fallback_comune)
         if cleaned_fallback:
@@ -137,8 +133,8 @@ def detect_comune_name(
     return None
 
 
+#Converte una stringa numerica italiana (es. '1.300', '7.744', '660') in un intero.
 def parse_italian_int(val_str: str) -> Optional[int]:
-    """Converte una stringa numerica italiana (es. '1.300', '7.744', '660') in un intero."""
     cleaned = val_str.strip().replace(".", "").replace(",", ".").strip()
     try:
         return int(float(cleaned))
@@ -146,8 +142,8 @@ def parse_italian_int(val_str: str) -> Optional[int]:
         return None
 
 
+#Estrae le pagine di testo da un PDF usando pymupdf o pypdf in fallback.
 def _extract_text_from_pdf(pdf_path: Path) -> list[str]:
-    """Estrae le pagine di testo da un PDF usando pymupdf o pypdf in fallback."""
     pages_text: list[str] = []
     try:
         import pymupdf  # type: ignore
@@ -177,8 +173,8 @@ def _extract_text_from_pdf(pdf_path: Path) -> list[str]:
     return pages_text
 
 
+#Estrae tutte le coppie (anno, abitanti) trovate nel documento PDF.
 def extract_population_records_from_pdf(pdf_path: Path) -> list[tuple[Optional[int], int]]:
-    """Estrae tutte le coppie (anno, abitanti) trovate nel documento PDF."""
     pages_text = _extract_text_from_pdf(pdf_path)
     if not pages_text:
         return []
@@ -188,7 +184,7 @@ def extract_population_records_from_pdf(pdf_path: Path) -> list[tuple[Optional[i
     if m_yr:
         file_year = int(m_yr.group(1))
 
-    # Pattern tipici dei verbali/relazioni della Corte dei Conti e Revisori:
+    #Pattern tipici dei verbali/relazioni della Corte dei Conti e Revisori:
     pattern_year_1 = re.compile(
         r"popolazione\s+al\s+0?1[\.\-\/]0?1[\.\-\/](\d{4})[^\n\r]*?di\s+n\.?\s*([0-9\.\,]+)\s+abitanti",
         re.IGNORECASE,
@@ -253,8 +249,8 @@ def extract_population_records_from_pdf(pdf_path: Path) -> list[tuple[Optional[i
     return records
 
 
+#Estrae il numero di abitanti da un documento PDF (relazione revisori, pareri, ecc.).
 def extract_population_from_pdf(pdf_path: Path, target_year: Optional[int] = None) -> Optional[int]:
-    """Estrae il numero di abitanti da un documento PDF (relazione revisori, pareri, ecc.)."""
     records = extract_population_records_from_pdf(pdf_path)
     if not records:
         return None
@@ -272,16 +268,14 @@ def extract_population_from_pdf(pdf_path: Path, target_year: Optional[int] = Non
     return records[0][1]
 
 
+#Cerca il numero di abitanti nelle cartelle del comune riportando l'ultimo anno disponibile.
+#Esempio output:
+#'10839 (2022)' oppure '656 (2024)'
 def detect_population(
     search_dirs: Iterable[Path],
     target_year: Optional[int] = None,
     format_with_year: bool = True,
 ) -> Optional[str | int]:
-    """Cerca il numero di abitanti nelle cartelle del comune riportando l'ultimo anno disponibile.
-
-    Esempio output:
-        '10839 (2022)' oppure '656 (2024)'
-    """
     pdf_files: list[Path] = []
     seen_paths: set[Path] = set()
 
@@ -313,7 +307,7 @@ def detect_population(
     if not all_records:
         return None
 
-    # Se c'è target_year, controlla se abbiamo un match per target_year
+    #Se c'è target_year, controlla se abbiamo un match per target_year
     if target_year is not None:
         target_hits = [r for r in all_records if r[0] == target_year]
         if target_hits:
@@ -322,7 +316,7 @@ def detect_population(
                 return f"{best_val} ({best_year})"
             return best_val
 
-    # Altrimenti prendi il record con l'anno più recente disponibile
+    #Altrimenti prendi il record con l'anno più recente disponibile
     records_with_year = [r for r in all_records if r[0] is not None]
     if records_with_year:
         records_with_year.sort(key=lambda r: r[0], reverse=True)
@@ -335,13 +329,13 @@ def detect_population(
     return f"{best_val}" if format_with_year else best_val
 
 
+#Compila le celle C2 (comune) e C3 (abitanti) nel foglio CONCLUSIONI del template finale.
 def write_conclusioni_sheet(
     workbook_path: Path,
     comune_name: Optional[str] = None,
     population: Optional[int | str] = None,
     log: Optional[Callable[[str], None]] = None,
 ) -> bool:
-    """Compila le celle C2 (comune) e C3 (abitanti) nel foglio CONCLUSIONI del template finale."""
     emit = log or (lambda _: None)
 
     if not workbook_path.exists():
@@ -362,14 +356,14 @@ def write_conclusioni_sheet(
 
         updated_items = []
 
-        # Cella C2: Nome del comune
+        #Cella C2: Nome del comune
         if comune_name:
             c2_cell = ws["C2"]
             c2_cell.value = str(comune_name).strip()
             c2_cell.number_format = "General"
             updated_items.append(f"Comune (C2) = '{c2_cell.value}'")
 
-        # Cella C3: Abitanti dell'ultimo anno analizzato
+        #Cella C3: Abitanti dell'ultimo anno analizzato
         c3_cell = ws["C3"]
         if population is not None:
             if isinstance(population, (int, float)):
@@ -380,7 +374,7 @@ def write_conclusioni_sheet(
                 c3_cell.number_format = "General"
             updated_items.append(f"Abitanti (C3) = {c3_cell.value}")
         else:
-            # Se la cella conteneva il testo segnaposto del template, puliscila
+            #Se la cella conteneva il testo segnaposto del template, puliscila
             current_val = str(c3_cell.value or "").strip().lower()
             if "abitanti" in current_val or "istat" in current_val:
                 c3_cell.value = None

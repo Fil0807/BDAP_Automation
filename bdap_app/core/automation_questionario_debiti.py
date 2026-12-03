@@ -1,4 +1,4 @@
-"""Helper per leggere il questionario Debiti Fuori Bilancio."""
+#Helper per leggere il questionario Debiti Fuori Bilancio.
 
 import re
 from pathlib import Path
@@ -13,20 +13,72 @@ from ..support.text_utils import _coerce_int_or_default, label_match_score, norm
 from ..support.value_resolver import format_source_location, is_empty_value
 
 
+#Estrae tutti gli anni a quattro cifre presenti nel nome del file
 def _extract_years(path: Path) -> set[int]:
     text = f"{path.name} {path.stem}"
     return {int(match) for match in re.findall(r"(19\d{2}|20\d{2})", text)}
 
 
+_DBF_SHEET_STRUCTURE_CACHE: dict[str, bool] = {}
+
+
+#Verifica tramite i nomi dei fogli se un file Excel è un Questionario Debiti Fuori Bilancio.
+#I Questionari DBF ConTe contengono il foglio ``Sezione preliminare`` e non contengono
+#i fogli tipici del Questionario Consuntivo (es. ``SEZ. II``, ``DOMANDE PRELIMINARI``).
+#Il risultato è memorizzato in cache per percorso file.
+def is_dbf_workbook_by_sheets(path: Path) -> bool:
+    key = str(path)
+    if key in _DBF_SHEET_STRUCTURE_CACHE:
+        return _DBF_SHEET_STRUCTURE_CACHE[key]
+
+    result = False
+    try:
+        wb = load_workbook(path, read_only=True, data_only=True)
+        try:
+            norm_sheets = {normalize_text(name) for name in wb.sheetnames}
+            has_sezione_preliminare = "sezionepreliminare" in norm_sheets
+            has_consuntivo_markers = any(
+                "sezii" in s or "domandepreliminari" in s or "daticassa" in s
+                for s in norm_sheets
+            )
+            result = has_sezione_preliminare and not has_consuntivo_markers
+        finally:
+            wb.close()
+    except Exception:
+        result = False
+
+    _DBF_SHEET_STRUCTURE_CACHE[key] = result
+    return result
+
+
+#Verifica se un file Excel è un candidato valido come questionario Debiti Fuori Bilancio
 def _is_questionario_debiti_candidate(path: Path) -> bool:
-    text = normalize_text(str(path))
-    if "questionario" not in text:
+    if path.name.startswith("~$") or path.name.startswith("._") or "__MACOSX" in path.parts:
         return False
-    return "debitifuoribilancio" in text or (
-        "debit" in text and "fuori" in text and "bilancio" in text
-    )
+    text = normalize_text(str(path))
+    name_norm = normalize_text(path.name)
+    if "controllipost" in name_norm or "novit" in name_norm:
+        return False
+    if "consuntivo" in name_norm and "debiti" not in name_norm and "fuoribilancio" not in name_norm:
+        return False
+    if (
+        "debitifuoribilancio" in text
+        or "fuoribilancio" in text
+        or ("debit" in text and "fuori" in text and "bilancio" in text)
+    ):
+        return True
+    if re.search(r"\bdbf\b", path.stem, re.IGNORECASE):
+        return True
+    if "questionarioperiodico" in name_norm or (
+        "periodico" in name_norm and "questionario" in name_norm and "bilancio" not in name_norm
+    ):
+        return True
+    if "questionario" in name_norm and "bilancio" not in name_norm:
+        return is_dbf_workbook_by_sheets(path)
+    return False
 
 
+#Controlla se l'anno richiesto compare nelle prime righe di uno dei fogli del workbook
 def _workbook_mentions_year(path: Path, year: int) -> bool:
     year_text = str(year)
     try:
@@ -49,8 +101,31 @@ def _workbook_mentions_year(path: Path, year: int) -> bool:
     return False
 
 
+_QUESTIONARIO_DEBITI_DISCOVERY_CACHE: dict[tuple[str, int], Optional[Path]] = {}
+
+
+#Svuota la cache di scoperta dei questionari Debiti Fuori Bilancio.
+def clear_questionario_debiti_discovery_cache() -> None:
+    _QUESTIONARIO_DEBITI_DISCOVERY_CACHE.clear()
+    _DBF_SHEET_STRUCTURE_CACHE.clear()
+
+
+#Localizza il questionario Debiti Fuori Bilancio dell'anno richiesto.
 def _discover_questionario_debiti_workbook(bdap_path: Optional[Path], year: int) -> Optional[Path]:
-    """Localizza il questionario Debiti Fuori Bilancio dell'anno richiesto."""
+    if bdap_path is None:
+        return None
+
+    cache_key = (str(bdap_path.parent), int(year))
+    if cache_key in _QUESTIONARIO_DEBITI_DISCOVERY_CACHE:
+        return _QUESTIONARIO_DEBITI_DISCOVERY_CACHE[cache_key]
+
+    result = _discover_questionario_debiti_workbook_uncached(bdap_path, year)
+    _QUESTIONARIO_DEBITI_DISCOVERY_CACHE[cache_key] = result
+    return result
+
+
+#Implementazione non cachata di scoperta del questionario Debiti Fuori Bilancio.
+def _discover_questionario_debiti_workbook_uncached(bdap_path: Optional[Path], year: int) -> Optional[Path]:
     if bdap_path is None:
         return None
 
@@ -91,6 +166,7 @@ def _discover_questionario_debiti_workbook(bdap_path: Optional[Path], year: int)
     return scored[0][2]
 
 
+#Individua il foglio target nel questionario Debiti Fuori Bilancio tramite nome o indice
 def _resolve_questionario_debiti_sheet(source_wb, mapping: dict):
     for sheet_name in text_options(mapping.get("sheet_name")):
         sheet_norm = normalize_text(sheet_name)
@@ -116,6 +192,7 @@ def _resolve_questionario_debiti_sheet(source_wb, mapping: dict):
     return None
 
 
+#Confronta un'etichetta candidata con quella attesa in modalità esatta o fuzzy
 def _matches_expected_label(expected_label: str, candidate: object, strict: bool) -> bool:
     if not isinstance(candidate, str) or not candidate.strip():
         return False
@@ -124,6 +201,7 @@ def _matches_expected_label(expected_label: str, candidate: object, strict: bool
     return label_match_score(expected_label, candidate) >= 0.84
 
 
+#Individua la riga corretta nel questionario Debiti Fuori Bilancio usando la mappatura
 def _find_questionario_debiti_row(ws_source, mapping: dict) -> Optional[int]:
     cell_ref = mapping.get("cell_ref")
     expected_label = mapping.get("expected_label")
@@ -172,6 +250,7 @@ def _find_questionario_debiti_row(ws_source, mapping: dict) -> Optional[int]:
     return None
 
 
+#Normalizza valori booleani, numerici o testuali in Sì/No
 def _normalize_yes_no(value: object):
     if isinstance(value, bool):
         return "Sì" if value else "No"
@@ -189,6 +268,7 @@ def _normalize_yes_no(value: object):
     return text
 
 
+#Risolve una riga con `source_workbook=questionario_debiti`.
 def process_questionario_debiti_row(
     target_cell,
     bdap_path: Optional[Path],
@@ -197,7 +277,6 @@ def process_questionario_debiti_row(
     data_source_mapping: dict,
     keep_source_reference: bool = True,
 ):
-    """Risolve una riga con `source_workbook=questionario_debiti`."""
     path = _discover_questionario_debiti_workbook(bdap_path, int(year))
     if path is None:
         try:
@@ -208,34 +287,40 @@ def process_questionario_debiti_row(
                 for sname in q_wb.sheetnames:
                     if "domandepreliminari" in normalize_text(sname):
                         ws_prelim = q_wb[sname]
-                        found_no = False
+                        found_answer = None
                         coord = "J19"
                         for r_i in range(1, min(ws_prelim.max_row + 1, 100)):
                             for c_i in range(1, 4):
                                 c_v = ws_prelim.cell(r_i, c_i).value
                                 if c_v and "debitifuoribilancio" in normalize_text(str(c_v)):
-                                    found_no = True
-                                    ans_col = 10
                                     for c_j in range(4, min(ws_prelim.max_column + 1, 15)):
-                                        if ws_prelim.cell(r_i, c_j).value is not None:
-                                            ans_col = c_j
-                                            break
-                                    coord = ws_prelim.cell(r_i, ans_col).coordinate
+                                        cell_val = ws_prelim.cell(r_i, c_j).value
+                                        if not is_empty_value(cell_val):
+                                            normalized_ans = _normalize_yes_no(cell_val)
+                                            if normalized_ans in ("Sì", "No"):
+                                                found_answer = normalized_ans
+                                                coord = ws_prelim.cell(r_i, c_j).coordinate
+                                                break
                                     break
-                            if found_no:
+                            if found_answer is not None:
                                 break
                         q_wb.close()
-                        if found_no:
-                            target_cell.value = "No"
+                        if found_answer is not None:
+                            target_cell.value = found_answer
                             if keep_source_reference:
+                                detail_msg = (
+                                    "debiti fuori bilancio non rilevati"
+                                    if found_answer == "No"
+                                    else "debiti fuori bilancio rilevati (da questionario consuntivo)"
+                                )
                                 target_cell.comment = create_source_comment(
                                     source_file_name=q_path.name,
                                     sheet_name=ws_prelim.title,
                                     cell_ref=coord,
                                     header="QUESTIONARIO BILANCIO",
-                                    detail="debiti fuori bilancio non rilevati",
+                                    detail=detail_msg,
                                 )
-                            return True, 1, None, None, q_path, "No"
+                            return True, 1, None, None, q_path, found_answer
                 q_wb.close()
         except Exception:
             pass

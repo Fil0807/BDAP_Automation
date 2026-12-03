@@ -1,4 +1,4 @@
-"""Modulo per la generazione e gestione degli asset grafici e icone per la GUI BDAP."""
+#Modulo per la generazione e gestione degli asset grafici e icone per la GUI BDAP.
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import math
 from typing import Dict, Tuple
 from PIL import Image, ImageDraw, ImageTk
 
-# Palette colori di riferimento
+#Palette colori di riferimento
 PRIMARY_BLUE = "#1976d2"
 PRIMARY_HOVER = "#1565c0"
 PRIMARY_DISABLED = "#90caf9"
@@ -18,6 +18,7 @@ BORDER_LIGHT = "#dbe7f5"
 WHITE = "#ffffff"
 
 
+#Converte un colore esadecimale in una tupla RGBA
 def _hex_to_rgba(hex_color: str, alpha: int = 255) -> Tuple[int, int, int, int]:
     hex_color = hex_color.lstrip("#")
     r = int(hex_color[0:2], 16)
@@ -26,20 +27,23 @@ def _hex_to_rgba(hex_color: str, alpha: int = 255) -> Tuple[int, int, int, int]:
     return (r, g, b, alpha)
 
 
+#Cache per le immagini PhotoImage create, per prevenire garbage collection.
 class IconCache:
-    """Cache per le immagini PhotoImage create, per prevenire garbage collection."""
     _cache: Dict[str, ImageTk.PhotoImage] = {}
 
+    #Recupera dalla cache l'immagine PhotoImage associata alla chiave
     @classmethod
     def get(cls, key: str) -> ImageTk.PhotoImage | None:
         return cls._cache.get(key)
 
+    #Salva in cache l'immagine PhotoImage e la restituisce
     @classmethod
     def store(cls, key: str, photo: ImageTk.PhotoImage) -> ImageTk.PhotoImage:
         cls._cache[key] = photo
         return photo
 
 
+#Crea l'icona principale dell'intestazione (documento con ingranaggio)
 def create_header_main_icon(size: int = 68) -> ImageTk.PhotoImage:
     key = f"header_main_{size}"
     cached = IconCache.get(key)
@@ -93,6 +97,7 @@ def create_header_main_icon(size: int = 68) -> ImageTk.PhotoImage:
     return IconCache.store(key, ImageTk.PhotoImage(resized))
 
 
+#Crea l'illustrazione decorativa sul lato destro dell'intestazione
 def create_header_illustration(width: int = 190, height: int = 105) -> ImageTk.PhotoImage:
     key = f"header_ill_{width}_{height}"
     cached = IconCache.get(key)
@@ -153,6 +158,7 @@ def create_header_illustration(width: int = 190, height: int = 105) -> ImageTk.P
     return IconCache.store(key, ImageTk.PhotoImage(resized))
 
 
+#Crea l'icona circolare con simbolo database per la card di caricamento
 def create_badge_database(size: int = 32) -> ImageTk.PhotoImage:
     key = f"badge_db_{size}"
     cached = IconCache.get(key)
@@ -180,6 +186,7 @@ def create_badge_database(size: int = 32) -> ImageTk.PhotoImage:
     return IconCache.store(key, ImageTk.PhotoImage(resized))
 
 
+#Crea l'icona circolare con cursori per la card di configurazione
 def create_badge_sliders(size: int = 32) -> ImageTk.PhotoImage:
     key = f"badge_sliders_{size}"
     cached = IconCache.get(key)
@@ -209,6 +216,7 @@ def create_badge_sliders(size: int = 32) -> ImageTk.PhotoImage:
     return IconCache.store(key, ImageTk.PhotoImage(resized))
 
 
+#Crea l'icona cloud con freccia di caricamento per la drop zone
 def create_cloud_upload(size: int = 42) -> ImageTk.PhotoImage:
     key = f"cloud_upload_{size}"
     cached = IconCache.get(key)
@@ -243,6 +251,7 @@ def create_cloud_upload(size: int = 42) -> ImageTk.PhotoImage:
     return IconCache.store(key, ImageTk.PhotoImage(resized))
 
 
+#Crea l'icona Excel per il pulsante di generazione del report
 def create_excel_icon(size: int = 24) -> ImageTk.PhotoImage:
     key = f"excel_icon_{size}"
     cached = IconCache.get(key)
@@ -277,6 +286,7 @@ def create_excel_icon(size: int = 24) -> ImageTk.PhotoImage:
     return IconCache.store(key, ImageTk.PhotoImage(resized))
 
 
+#Crea l'icona calendario per i selettori degli anni
 def create_calendar_icon(size: int = 18, color_hex: str = PRIMARY_BLUE) -> ImageTk.PhotoImage:
     key = f"calendar_{size}_{color_hex}"
     cached = IconCache.get(key)
@@ -303,6 +313,7 @@ def create_calendar_icon(size: int = 18, color_hex: str = PRIMARY_BLUE) -> Image
     return IconCache.store(key, ImageTk.PhotoImage(resized))
 
 
+#Crea l'icona di aggiornamento con frecce circolari
 def create_refresh_icon(size: int = 18, color_hex: str = WHITE) -> ImageTk.PhotoImage:
     key = f"refresh_{size}_{color_hex}"
     cached = IconCache.get(key)
@@ -329,6 +340,7 @@ def create_refresh_icon(size: int = 18, color_hex: str = WHITE) -> ImageTk.Photo
     return IconCache.store(key, ImageTk.PhotoImage(resized))
 
 
+#Crea l'icona cartella per il campo percorso workspace
 def create_folder_icon(size: int = 18, color_hex: str = PRIMARY_BLUE) -> ImageTk.PhotoImage:
     key = f"folder_{size}_{color_hex}"
     cached = IconCache.get(key)
@@ -354,6 +366,7 @@ def create_folder_icon(size: int = 18, color_hex: str = PRIMARY_BLUE) -> ImageTk
     return IconCache.store(key, ImageTk.PhotoImage(resized))
 
 
+#Crea l'icona freccia verso il basso
 def create_chevron_down(size: int = 16, color_hex: str = PRIMARY_BLUE) -> ImageTk.PhotoImage:
     key = f"chevron_down_{size}_{color_hex}"
     cached = IconCache.get(key)
@@ -377,6 +390,7 @@ def create_chevron_down(size: int = 16, color_hex: str = PRIMARY_BLUE) -> ImageT
     return IconCache.store(key, ImageTk.PhotoImage(resized))
 
 
+#Crea l'icona freccia verso l'alto
 def create_chevron_up(size: int = 16, color_hex: str = PRIMARY_BLUE) -> ImageTk.PhotoImage:
     key = f"chevron_up_{size}_{color_hex}"
     cached = IconCache.get(key)
@@ -400,6 +414,7 @@ def create_chevron_up(size: int = 16, color_hex: str = PRIMARY_BLUE) -> ImageTk.
     return IconCache.store(key, ImageTk.PhotoImage(resized))
 
 
+#Crea l'icona spunta verde circolare per lo stato completato
 def create_check_circle_icon(size: int = 20, color_hex: str = "#16a34a") -> ImageTk.PhotoImage:
     key = f"check_circle_{size}_{color_hex}"
     cached = IconCache.get(key)

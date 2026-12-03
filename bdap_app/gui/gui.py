@@ -1,4 +1,4 @@
-"""Interfaccia grafica desktop per il flusso di automazione BDAP."""
+#Interfaccia grafica desktop per il flusso di automazione BDAP.
 
 from __future__ import annotations
 
@@ -9,17 +9,17 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-# Import opzionale per il supporto drag-and-drop
+#Import opzionale per il supporto drag-and-drop
 try:
     from tkinterdnd2 import DND_FILES, TkinterDnD
 except ImportError:
     DND_FILES = None
     TkinterDnD = None
 
-# Usa TkinterDnD.Tk se disponibile, altrimenti usa Tk standard
+#Usa TkinterDnD.Tk se disponibile, altrimenti usa Tk standard
 BaseTk = TkinterDnD.Tk if TkinterDnD is not None else tk.Tk
 
-# Consente di eseguire direttamente questo file esponendo la radice del progetto.
+#Consente di eseguire direttamente questo file esponendo la radice del progetto.
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -31,20 +31,22 @@ from bdap_app.gui import texts as ui_text
 from bdap_app.orchestration.cli_discovery import normalize_token
 
 
+#StringVar che restituisce stringa vuota se il valore visualizzato è il placeholder
 class PlaceholderStringVar(tk.StringVar):
-    """StringVar che restituisce stringa vuota se il valore visualizzato e' il placeholder."""
-
+    #Inizializza la variabile con valore predefinito o placeholder
     def __init__(self, placeholder: str = "", default_value: str = "", *args, **kwargs) -> None:
         self.placeholder = placeholder
         initial = default_value if default_value else placeholder
         super().__init__(value=initial, *args, **kwargs)
 
+    #Restituisce stringa vuota se il valore corrente coincide con il placeholder
     def get(self) -> str:
         val = super().get()
         if val == self.placeholder:
             return ""
         return val
 
+    #Imposta il valore della variabile oppure ripristina il placeholder se vuoto
     def set(self, value: str) -> None:
         if not value:
             super().set(self.placeholder)
@@ -52,9 +54,9 @@ class PlaceholderStringVar(tk.StringVar):
             super().set(value)
 
 
+#Contenitore con angoli arrotondati, sfondo bianco e bordo sottile
 class RoundedCard(tk.Canvas):
-    """Contenitore con angoli arrotondati, sfondo bianco e bordo sottile."""
-
+    #Inizializza la card arrotondata e il frame interno
     def __init__(
         self,
         parent,
@@ -80,6 +82,7 @@ class RoundedCard(tk.Canvas):
         self.bind("<Configure>", self._on_canvas_configure)
         self.inner.bind("<Configure>", self._on_inner_configure)
 
+    #Disegna il rettangolo con angoli arrotondati sullo sfondo del canvas
     def _draw_rounded_rect(self, x0: int, y0: int, x1: int, y1: int, r: int) -> None:
         self.delete("card_bg")
         points = [
@@ -106,20 +109,22 @@ class RoundedCard(tk.Canvas):
         )
         self.tag_lower("card_bg")
 
+    #Ridisegna la card e adatta la larghezza del contenuto al ridimensionamento
     def _on_canvas_configure(self, event) -> None:
         w, h = event.width, event.height
         if w > 2 * self.pad_x and h > 2 * self.pad_y:
             self._draw_rounded_rect(2, 2, w - 2, h - 2, self.radius)
             self.itemconfigure(self._window_id, width=w - 2 * self.pad_x)
 
+    #Aggiorna l'altezza del canvas in base all'altezza richiesta dal contenuto interno
     def _on_inner_configure(self, _event=None) -> None:
         req_h = self.inner.winfo_reqheight() + 2 * self.pad_y + 4
         self.configure(height=req_h)
 
 
+#Area drag & drop con bordo tratteggiato, icona cloud e testo multilinea
 class DropZoneCanvas(tk.Canvas):
-    """Area drag & drop con bordo tratteggiato, icona cloud e testo multilinea."""
-
+    #Inizializza il canvas della zona drag-and-drop con icona ed eventi
     def __init__(self, parent, command=None, **kwargs) -> None:
         super().__init__(parent, bg="#ffffff", highlightthickness=0, bd=0, height=86, **kwargs)
         self.command = command
@@ -129,10 +134,12 @@ class DropZoneCanvas(tk.Canvas):
         self.bind("<Configure>", self._draw)
         self.bind("<Button-1>", lambda _: self.command() if self.command else None)
 
+    #Attiva o disattiva lo stato visivo evidenziato durante il trascinamento
     def set_active(self, active: bool) -> None:
         self.is_active = active
         self._draw()
 
+    #Intercetta l'opzione text personalizzata e delega le altre opzioni al canvas
     def configure(self, cnf=None, **kw):  # type: ignore
         if "text" in kw:
             self.custom_text = kw.pop("text")
@@ -140,6 +147,7 @@ class DropZoneCanvas(tk.Canvas):
         if kw or cnf:
             super().configure(cnf, **kw)
 
+    #Disegna bordo tratteggiato, icona cloud e testi della zona di rilascio
     def _draw(self, _event=None) -> None:
         self.delete("all")
         w, h = self.winfo_width(), self.winfo_height()
@@ -190,9 +198,9 @@ class DropZoneCanvas(tk.Canvas):
         )
 
 
+#Campo di testo stile moderno con icona cartella a sinistra e placeholder
 class FolderEntry(tk.Frame):
-    """Campo di testo stile moderno con icona cartella a sinistra e placeholder."""
-
+    #Inizializza il campo cartella con icona, entry e gestione del placeholder
     def __init__(
         self,
         master,
@@ -232,20 +240,24 @@ class FolderEntry(tk.Frame):
         self.textvariable.trace_add("write", self._on_var_changed)
         self._sync_from_var()
 
+    #Rimuove il placeholder quando il campo ottiene il focus
     def _on_focus_in(self, _event=None) -> None:
         if not self.textvariable.get():
             self.entry.delete(0, "end")
             self.entry.configure(fg="#1e293b")
 
+    #Ripristina il placeholder se il campo rimane vuoto alla perdita del focus
     def _on_focus_out(self, _event=None) -> None:
         if not self.textvariable.get():
             self.entry.delete(0, "end")
             self.entry.insert(0, self.placeholder)
             self.entry.configure(fg="#94a3b8")
 
+    #Sincronizza il testo digitato nell'entry con la StringVar associata
     def _on_key(self, _event=None) -> None:
         self.textvariable.set(self.entry.get())
 
+    #Aggiorna l'entry quando cambia il valore della StringVar associata
     def _on_var_changed(self, *args) -> None:
         val = self.textvariable.get()
         if self.entry.get() != val:
@@ -257,6 +269,7 @@ class FolderEntry(tk.Frame):
                 self.entry.insert(0, self.placeholder)
                 self.entry.configure(fg="#94a3b8")
 
+    #Allinea contenuto e colore dell'entry allo stato corrente della StringVar
     def _sync_from_var(self) -> None:
         val = self.textvariable.get()
         self.entry.delete(0, "end")
@@ -268,9 +281,9 @@ class FolderEntry(tk.Frame):
             self.entry.configure(fg="#94a3b8")
 
 
+#Wrapper GUI desktop attorno alla pipeline di automazione core
 class BdapGui(BaseTk):
-    """Wrapper GUI desktop attorno alla pipeline di automazione core."""
-
+    #Inizializza la finestra principale, lo stato della UI e i servizi desktop
     def __init__(self) -> None:
         super().__init__()
         self.title(ui_text.APP_TITLE)
@@ -278,7 +291,7 @@ class BdapGui(BaseTk):
         self.minsize(920, 600)
         self.configure(bg="#f0f5fa")
 
-        # Stato della UI
+        #Stato della UI
         self.workspace_var = tk.StringVar(value="")
         self.comune_var = PlaceholderStringVar(placeholder="Scegli un comune...")
         self.year_mode_var = tk.StringVar(value="all")
@@ -294,14 +307,14 @@ class BdapGui(BaseTk):
         self.year_from_var = PlaceholderStringVar(placeholder="AAAA")
         self.year_to_var = PlaceholderStringVar(placeholder="AAAA")
 
-        # Stato interno
+        #Stato interno
         self.service = DesktopAutomationService(project_root=PROJECT_ROOT)
         self.drag_drop_enabled = TkinterDnD is not None and DND_FILES is not None
         self._scroll_canvas: tk.Canvas | None = None
         self._scroll_window_id: int | None = None
         self._touchpad_scroll_remainder = 0.0
 
-        # Riferimenti ai widget
+        #Riferimenti ai widget
         self.header_subtitle_label: tk.Label | ttk.Label | None = None
         self.status_label: tk.Label | ttk.Label | None = None
         self.progress_frame: tk.Frame | ttk.Frame | None = None
@@ -328,12 +341,12 @@ class BdapGui(BaseTk):
         self.bind("<Configure>", self._on_window_configure)
         self._set_years_options([])
 
+    #Configura il tema ttk e gli stili visivi condivisi
     def _setup_styles(self) -> None:
-        """Configura il tema ttk e gli stili visivi condivisi."""
         configure_styles(ttk.Style(self))
 
+    #Costruisce il layout completo dell'interfaccia desktop
     def _build_ui(self) -> None:
-        """Costruisce il layout completo dell'interfaccia desktop."""
         self.columnconfigure(0, weight=1)
         self.rowconfigure(0, weight=1)
 
@@ -342,7 +355,7 @@ class BdapGui(BaseTk):
         container.columnconfigure(0, weight=1)
         container.rowconfigure(0, weight=1)
 
-        # Configurazione del contenitore con scroll
+        #Configurazione del contenitore con scroll
         canvas = tk.Canvas(container, bg="#f0f5fa", highlightthickness=0, bd=0)
         canvas.grid(row=0, column=0, sticky="nsew")
         scrollbar = ttk.Scrollbar(container, orient="vertical", command=canvas.yview)
@@ -357,30 +370,30 @@ class BdapGui(BaseTk):
         canvas.bind("<Enter>", lambda _: self._bind_mousewheel(True))
         canvas.bind("<Leave>", lambda _: self._bind_mousewheel(False))
 
-        # Frame radice dei contenuti con spaziatura confortevole
+        #Frame radice dei contenuti con spaziatura confortevole
         root = ttk.Frame(scroll_content, padding=(24, 16), style="App.TFrame")
         root.grid(row=0, column=0, sticky="nsew")
         scroll_content.columnconfigure(0, weight=1)
         root.columnconfigure(0, weight=1)
 
-        # Costruzione delle sezioni della UI
+        #Costruzione delle sezioni della UI
         self._build_header(root)
         self._build_data_frame(root)
         self._build_params_frame(root)
         self._build_status_box(root)
 
+    #Costruisce la sezione header con titolo e illustrazione
     def _build_header(self, parent: ttk.Frame) -> None:
-        """Costruisce la sezione header con titolo e illustrazione."""
         header = tk.Frame(parent, bg="#f0f5fa")
         header.grid(row=0, column=0, sticky="ew", pady=(0, 14))
         header.columnconfigure(1, weight=1)
 
-        # Icona sinistra (Documento + Ingranaggio)
+        #Icona sinistra (Documento + Ingranaggio)
         self._img_header_icon = icons.create_header_main_icon(68)
         lbl_icon = tk.Label(header, image=self._img_header_icon, bg="#f0f5fa")
         lbl_icon.grid(row=0, column=0, rowspan=2, padx=(0, 14), sticky="w")
 
-        # Titoli
+        #Titoli
         title_box = tk.Frame(header, bg="#f0f5fa")
         title_box.grid(row=0, column=1, sticky="w", pady=(4, 0))
 
@@ -402,17 +415,17 @@ class BdapGui(BaseTk):
         )
         self.header_subtitle_label.pack(anchor="w", pady=(3, 0))
 
-        # Illustrazione destra
+        #Illustrazione destra
         self._img_header_ill = icons.create_header_illustration(190, 105)
         lbl_ill = tk.Label(header, image=self._img_header_ill, bg="#f0f5fa")
         lbl_ill.grid(row=0, column=2, rowspan=2, sticky="e")
 
+    #Costruisce la card per il caricamento dei dati
     def _build_data_frame(self, parent: ttk.Frame) -> None:
-        """Costruisce la card per il caricamento dei dati."""
         card = RoundedCard(parent, padding=(22, 16))
         card.grid(row=1, column=0, sticky="ew", pady=(0, 14))
 
-        # Intestazione card: Icona + Titolo
+        #Intestazione card: Icona + Titolo
         h_frame = tk.Frame(card.inner, bg="#ffffff")
         h_frame.pack(fill="x", anchor="w", pady=(0, 14))
         self._img_card_data = icons.create_badge_database(30)
@@ -425,7 +438,7 @@ class BdapGui(BaseTk):
             bg="#ffffff",
         ).pack(side="left")
 
-        # Etichetta campo: Radice workspace
+        #Etichetta campo: Radice workspace
         lbl_ws = tk.Label(
             card.inner,
             text=ui_text.FIELD_WORKSPACE_ROOT,
@@ -435,7 +448,7 @@ class BdapGui(BaseTk):
         )
         lbl_ws.pack(anchor="w", pady=(0, 6))
 
-        # Row: Entry + Sfoglia cartella + Aggiorna comuni
+        #Riga: Entry + Sfoglia cartella + Aggiorna comuni
         row = tk.Frame(card.inner, bg="#ffffff")
         row.pack(fill="x", pady=(0, 12))
 
@@ -468,7 +481,7 @@ class BdapGui(BaseTk):
         )
         btn_refresh.pack(side="left")
 
-        # Area di rilascio (Drop Zone)
+        #Area di rilascio (Drop Zone)
         self.drop_zone = DropZoneCanvas(card.inner, command=self.select_workspace)
         self.drop_zone.pack(fill="x", pady=(2, 0))
 
@@ -477,12 +490,12 @@ class BdapGui(BaseTk):
         else:
             self.drop_zone.configure(text=ui_text.DROP_ZONE_TEXT_NO_DND)
 
+    #Costruisce la card dei parametri.
     def _build_params_frame(self, parent: ttk.Frame) -> None:
-        """Costruisce la card dei parametri."""
         card = RoundedCard(parent, padding=(22, 16))
         card.grid(row=2, column=0, sticky="ew", pady=(0, 14))
 
-        # Intestazione scheda: Icona + Titolo
+        #Intestazione scheda: Icona + Titolo
         h_frame = tk.Frame(card.inner, bg="#ffffff")
         h_frame.pack(fill="x", anchor="w", pady=(0, 14))
         self._img_card_params = icons.create_badge_sliders(30)
@@ -495,7 +508,7 @@ class BdapGui(BaseTk):
             bg="#ffffff",
         ).pack(side="left")
 
-        # Etichetta: Seleziona il comune *
+        #Etichetta: Seleziona il comune *
         lbl_comune_box = tk.Frame(card.inner, bg="#ffffff")
         lbl_comune_box.pack(anchor="w", pady=(0, 6))
         tk.Label(
@@ -513,7 +526,7 @@ class BdapGui(BaseTk):
             bg="#ffffff",
         ).pack(side="left")
 
-        # Menu a discesa (Combobox) Comune
+        #Menu a discesa (Combobox) Comune
         self.comune_combo = ttk.Combobox(
             card.inner,
             textvariable=self.comune_var,
@@ -526,7 +539,7 @@ class BdapGui(BaseTk):
         self.comune_combo.bind("<Down>", self._on_comune_open_attempt, add="+")
         self.comune_combo.bind("<space>", self._on_comune_open_attempt, add="+")
 
-        # Riga selezione anni
+        #Riga selezione anni
         years_label_box = tk.Frame(card.inner, bg="#ffffff")
         years_label_box.pack(anchor="w", pady=(0, 6))
         self._img_cal_icon = icons.create_calendar_icon(16, "#1976d2")
@@ -539,7 +552,7 @@ class BdapGui(BaseTk):
             bg="#ffffff",
         ).pack(side="left")
 
-        # Radio row per la selezione della modalita
+        #Riga radio per la selezione della modalità
         radio_box = tk.Frame(card.inner, bg="#ffffff")
         radio_box.pack(anchor="w", pady=(0, 8))
 
@@ -570,7 +583,7 @@ class BdapGui(BaseTk):
         )
         self.rb_specific_years.pack(side="left")
 
-        # Container dinamico per la modalita attiva
+        #Contenitore dinamico per la modalità attiva
         self.years_mode_container = tk.Frame(
             card.inner,
             bg="#f8fafc",
@@ -580,7 +593,7 @@ class BdapGui(BaseTk):
         )
         self.years_mode_container.pack(fill="x", pady=(0, 16))
 
-        # --- Panel ALL: Tutti i presenti ---
+        #Tutti i presenti
         self.panel_mode_all = tk.Frame(self.years_mode_container, bg="#f8fafc", padx=16, pady=12)
         row_all = tk.Frame(self.panel_mode_all, bg="#f8fafc")
         row_all.pack(fill="x", anchor="w")
@@ -607,7 +620,7 @@ class BdapGui(BaseTk):
         )
         self.lbl_years_detected.pack(anchor="w", pady=(2, 0))
 
-        # --- Panel RANGE: Intervallo di anni ---
+        #Intervallo di anni
         self.panel_mode_range = tk.Frame(self.years_mode_container, bg="#f8fafc", padx=16, pady=12)
 
         tk.Label(
@@ -621,7 +634,7 @@ class BdapGui(BaseTk):
         range_inputs = tk.Frame(self.panel_mode_range, bg="#f8fafc")
         range_inputs.pack(fill="x")
 
-        # Anno da
+        #Anno da
         col1 = tk.Frame(range_inputs, bg="#f8fafc")
         col1.pack(side="left", fill="x", expand=True, padx=(0, 12))
         tk.Label(
@@ -639,7 +652,7 @@ class BdapGui(BaseTk):
         )
         self.year_from_combo.pack(fill="x", ipady=2)
 
-        # Anno a
+        #Anno a
         col2 = tk.Frame(range_inputs, bg="#f8fafc")
         col2.pack(side="left", fill="x", expand=True)
         tk.Label(
@@ -657,7 +670,7 @@ class BdapGui(BaseTk):
         )
         self.year_to_combo.pack(fill="x", ipady=2)
 
-        # --- Panel SPECIFIC: Anni specifici ---
+        #Anni specifici
         self.panel_mode_specific = tk.Frame(self.years_mode_container, bg="#f8fafc", padx=16, pady=12)
 
         tk.Label(
@@ -692,10 +705,10 @@ class BdapGui(BaseTk):
         )
         self.lbl_specific_summary.pack(side="left")
 
-        # Mostra la modalita iniziale (predefinita "all")
+        #Mostra la modalità iniziale (predefinita "all")
         self._on_year_mode_changed()
 
-        # Pulsante Genera Report Excel
+        #Pulsante Genera Report Excel
         self._img_excel = icons.create_excel_icon(22)
         self.run_button = ttk.Button(
             card.inner,
@@ -707,12 +720,12 @@ class BdapGui(BaseTk):
         )
         self.run_button.pack(anchor="w", pady=(4, 0))
 
+    #Costruisce la card di stato / accordion in basso
     def _build_status_box(self, parent: ttk.Frame) -> None:
-        """Costruisce la card di stato / accordion in basso."""
         card = RoundedCard(parent, padding=(20, 14))
         card.grid(row=3, column=0, sticky="ew", pady=(0, 14))
 
-        # Riga di intestazione stato
+        #Riga di intestazione stato
         h_frame = tk.Frame(card.inner, bg="#ffffff")
         h_frame.pack(fill="x")
 
@@ -732,7 +745,7 @@ class BdapGui(BaseTk):
         self.chevron_lbl = tk.Label(h_frame, image=self._img_chevron, bg="#ffffff", cursor="hand2")
         self.chevron_lbl.pack(side="right", padx=(0, 4))
 
-        # Elementi di avanzamento (nella scheda 3, mostrati durante l'esecuzione)
+        #Elementi di avanzamento (nella scheda 3, mostrati durante l'esecuzione)
         self.progress_frame = tk.Frame(card.inner, bg="#ffffff")
         self.progress_frame.pack(fill="x", pady=(10, 0))
 
@@ -756,27 +769,27 @@ class BdapGui(BaseTk):
 
         self._hide_progress()
 
+    #Adatta la lunghezza di wrapping del testo alla larghezza del widget al ridimensionamento
     def _on_text_wraplength(self, event) -> None:
-        """Adatta la lunghezza di wrapping del testo alla larghezza del widget al ridimensionamento."""
         widget = event.widget
         if isinstance(widget, (ttk.Label, tk.Label)):
             widget.configure(wraplength=max(180, event.width - 16))
 
+    #Mantiene la larghezza del contenuto scrollabile sincronizzata con la larghezza del canvas
     def _on_canvas_configure(self, event) -> None:
-        """Mantiene la larghezza del contenuto scrollabile sincronizzata con la larghezza del canvas."""
         if self._scroll_window_id is None or self._scroll_canvas is None:
             return
         self._scroll_canvas.itemconfigure(self._scroll_window_id, width=event.width)
 
+    #Mantiene il testo lungo leggibile al ridimensionamento della finestra
     def _on_window_configure(self, _event) -> None:
-        """Mantiene il testo lungo leggibile al ridimensionamento della finestra."""
         if self.header_subtitle_label:
             self.header_subtitle_label.configure(wraplength=max(500, self.winfo_width() - 320))
         if self.status_label:
             self.status_label.configure(wraplength=max(500, self.winfo_width() - 140))
 
+    #Associa/dissocia la rotella del mouse per lo scrolling
     def _bind_mousewheel(self, bind: bool) -> None:
-        """Associa/dissocia la rotella del mouse per lo scrolling."""
         if bind:
             self.bind_all("<MouseWheel>", self._on_mousewheel)
             self.bind_all("<Button-4>", self._on_mousewheel)
@@ -786,8 +799,8 @@ class BdapGui(BaseTk):
             self.unbind_all("<Button-4>")
             self.unbind_all("<Button-5>")
 
+    #Gestisce lo scrolling con la rotella su più piattaforme
     def _on_mousewheel(self, event) -> None:
-        """Gestisce lo scrolling con la rotella su più piattaforme."""
         if not self._scroll_canvas:
             return
 
@@ -809,8 +822,8 @@ class BdapGui(BaseTk):
 
         self._scroll_canvas.yview_scroll(step, "units")
 
+    #Abilita drag-and-drop di cartelle tramite tkdnd
     def _setup_drop_zone(self) -> None:
-        """Abilita drag-and-drop di cartelle tramite tkdnd."""
         if not self.drag_drop_enabled or self.drop_zone is None:
             return
         assert DND_FILES is not None
@@ -819,20 +832,20 @@ class BdapGui(BaseTk):
         self.drop_zone.dnd_bind("<<DropLeave>>", self._on_drop_leave)
         self.drop_zone.dnd_bind("<<Drop>>", self._on_drop)
 
+    #Gestisce l'evento di ingresso drag
     def _on_drop_enter(self, _) -> str:
-        """Gestisce l'evento di ingresso drag."""
         if isinstance(self.drop_zone, DropZoneCanvas):
             self.drop_zone.set_active(True)
         return "copy"
 
+    #Gestisce l'evento di uscita drag
     def _on_drop_leave(self, _) -> str:
-        """Gestisce l'evento di uscita drag."""
         if isinstance(self.drop_zone, DropZoneCanvas):
             self.drop_zone.set_active(False)
         return "copy"
 
+    #Analizza il payload tkdnd e restituisce la prima directory valida
     def _extract_drop_path(self, raw_data: str) -> Path | None:
-        """Analizza il payload tkdnd e restituisce la prima directory valida."""
         if not raw_data:
             return None
         for token in self.tk.splitlist(raw_data):
@@ -841,8 +854,8 @@ class BdapGui(BaseTk):
                 return candidate
         return None
 
+    #Gestisce la cartella droppata
     def _on_drop(self, event) -> str:
-        """Gestisce la cartella droppata."""
         if isinstance(self.drop_zone, DropZoneCanvas):
             self.drop_zone.set_active(False)
         dropped = self._extract_drop_path(getattr(event, "data", ""))
@@ -853,24 +866,24 @@ class BdapGui(BaseTk):
         self.refresh_comuni()
         return "copy"
 
+    #Pianifica l'aggiornamento di stato sul thread principale
     def set_status_threadsafe(self, text: str) -> None:
-        """Pianifica l'aggiornamento di stato sul thread principale."""
         self.after(0, lambda: self.status_var.set(text))
 
+    #Mostra la barra di avanzamento
     def _show_progress(self) -> None:
-        """Mostra la barra di avanzamento."""
         if self.progress_frame is not None:
             self.progress_frame.pack(fill="x", pady=(10, 0))
 
+    #Nasconde e azzera la barra di avanzamento
     def _hide_progress(self) -> None:
-        """Nasconde e azzera la barra di avanzamento."""
         self.progress_var.set(0.0)
         self.progress_label_var.set("")
         if self.progress_frame is not None:
             self.progress_frame.pack_forget()
 
+    #Aggiorna la progress bar con valori normalizzati a percentuale
     def set_progress(self, completed: float, total: int, message: str) -> None:
-        """Aggiorna la progress bar con valori normalizzati a percentuale."""
         safe_total = max(1, int(total))
         percent = min(max(float(completed) / safe_total * 100.0, 0.0), 100.0)
         self._show_progress()
@@ -880,12 +893,19 @@ class BdapGui(BaseTk):
         )
         self.status_var.set(ui_text.STATUS_RUNNING)
 
+    #Pianifica l'aggiornamento della progress bar sul thread principale
     def set_progress_threadsafe(self, completed: float, total: int, message: str) -> None:
-        """Pianifica l'aggiornamento della progress bar sul thread principale."""
+        import time
+        now = time.monotonic()
+        last = getattr(self, "_last_progress_emit", 0.0)
+        is_terminal = completed <= 0 or completed >= total
+        if not is_terminal and (now - last) < 0.08:
+            return
+        self._last_progress_emit = now
         self.after(0, lambda: self.set_progress(completed, total, message))
 
+    #Abilita/disabilita i controlli durante l'esecuzione
     def set_running_state(self, running: bool) -> None:
-        """Abilita/disabilita i controlli durante l'esecuzione."""
         state = "disabled" if running else "normal"
         if self.run_button:
             self.run_button.configure(state=state)
@@ -893,19 +913,19 @@ class BdapGui(BaseTk):
             if rb:
                 rb.configure(state=state)
 
+    #Pianifica l'aggiornamento dello stato di esecuzione sul thread principale
     def set_running_state_threadsafe(self, running: bool) -> None:
-        """Pianifica l'aggiornamento dello stato di esecuzione sul thread principale."""
         self.after(0, lambda: self.set_running_state(running))
 
+    #Permette all'utente di scegliere la directory workspace
     def select_workspace(self) -> None:
-        """Permette all'utente di scegliere la directory workspace."""
         selected = filedialog.askdirectory(initialdir=self.workspace_var.get() or str(Path.cwd()))
         if selected:
             self.workspace_var.set(selected)
             self.refresh_comuni()
 
+    #Scansiona il workspace e aggiorna le opzioni dei comuni
     def refresh_comuni(self) -> None:
-        """Scansiona lo workspace e aggiorna le opzioni dei comuni."""
         raw_path = self.workspace_var.get().strip()
         if not raw_path:
             self._reset_comuni_state()
@@ -918,23 +938,42 @@ class BdapGui(BaseTk):
             self.status_var.set(ui_text.STATUS_WORKSPACE_NOT_FOUND)
             return
 
-        comuni = self.service.list_comuni(root)
+        scan_id = getattr(self, "_workspace_scan_id", 0) + 1
+        self._workspace_scan_id = scan_id
+        self.status_var.set("Scansione cartella in corso...")
+        if self.comune_combo:
+            self.comune_combo.configure(state="disabled")
+
+        #Esegue in background la scansione dei comuni nel workspace selezionato
+        def _scan_worker() -> None:
+            try:
+                comuni = self.service.list_comuni(root)
+            except Exception:
+                comuni = []
+            self.after(0, lambda: self._apply_scanned_comuni(scan_id, root, comuni))
+
+        threading.Thread(target=_scan_worker, daemon=True).start()
+
+    #Applica alla UI i comuni trovati verificando che la scansione sia ancora corrente
+    def _apply_scanned_comuni(self, scan_id: int, root: Path, comuni: list[str]) -> None:
+        if scan_id != getattr(self, "_workspace_scan_id", 0):
+            return
         if self.comune_combo:
             self.comune_combo["values"] = comuni
         self._set_comune_state(comuni, root)
         self._refresh_years_for_selected_comune()
         self.status_var.set(ui_text.STATUS_READY if comuni else ui_text.NO_COMUNI_FOUND_MESSAGE)
 
+    #Reimposta il selettore comune allo stato vuoto
     def _reset_comuni_state(self) -> None:
-        """Reimposta il selettore comune allo stato vuoto."""
         if self.comune_combo:
             self.comune_combo["values"] = []
             self.comune_combo.configure(state="disabled")
         self.comune_var.set("")
         self._set_years_options([])
 
+    #Imposta lo stato del selettore comune in base ai comuni scoperti
     def _set_comune_state(self, comuni: list[str], workspace_root: Path | None = None) -> None:
-        """Imposta lo stato del selettore comune in base ai comuni scoperti."""
         if not self.comune_combo:
             return
 
@@ -961,8 +1000,8 @@ class BdapGui(BaseTk):
             self.comune_var.set("")
         self.comune_combo.configure(state="readonly")
 
+    #Cambia la visualizzazione in base alla modalità di selezione anni
     def _on_year_mode_changed(self) -> None:
-        """Cambia la visualizzazione in base alla modalita di selezione anni."""
         if not self.panel_mode_all or not self.panel_mode_range or not self.panel_mode_specific:
             return
 
@@ -983,19 +1022,19 @@ class BdapGui(BaseTk):
         elif mode == "specific":
             self.panel_mode_specific.pack(fill="x")
 
+    #Ricostruisce le opzioni degli anni a partire dagli anni scoperti
     def _set_years_options(self, years: list[int]) -> None:
-        """Ricostruisce le opzioni degli anni a partire dagli anni scoperti."""
         sorted_years = sorted(set(int(y) for y in years)) if years else []
         self.available_years = sorted_years
 
-        # Aggiorna il testo informativo per la modalita "tutti"
+        #Aggiorna il testo informativo per la modalità "tutti"
         if sorted_years:
             years_str = ", ".join(str(y) for y in sorted_years)
             self.years_info_var.set(ui_text.YEARS_ALL_DETECTED_TEMPLATE.format(years=years_str))
         else:
             self.years_info_var.set(ui_text.YEARS_ALL_NO_COMUNE)
 
-        # Ricostruisce il menu degli anni specifici
+        #Ricostruisce il menu degli anni specifici
         if self.years_menu:
             self.years_menu.delete(0, "end")
             self.year_toggle_vars = {}
@@ -1012,12 +1051,12 @@ class BdapGui(BaseTk):
 
         self._update_year_range_combos(sorted_years)
         self._select_all_years()
-        # Di base e' sempre selezionato "tutti i presenti"
+        #Di base è sempre selezionato "tutti i presenti"
         self.year_mode_var.set("all")
         self._on_year_mode_changed()
 
+    #Aggiorna i selettori per l'intervallo di anni.
     def _update_year_range_combos(self, years: list[int]) -> None:
-        """Aggiorna i selettori per l'intervallo di anni."""
         range_values = [str(y) for y in years]
         combo_state = "readonly" if years else "disabled"
         for combo in [self.year_from_combo, self.year_to_combo]:
@@ -1031,16 +1070,16 @@ class BdapGui(BaseTk):
             self.year_from_var.set("")
             self.year_to_var.set("")
 
+    #Reimposta la selezione specifica su nessun anno selezionato.
     def _select_all_years(self) -> None:
-        """Reimposta la selezione specifica su nessun anno selezionato."""
         self.selected_years.clear()
         for var in self.year_toggle_vars.values():
             var.set(False)
         self.years_label_var.set(ui_text.YEARS_SPECIFIC_PLACEHOLDER)
         self.years_specific_summary_var.set(ui_text.YEARS_SPECIFIC_NONE)
 
+    #Attiva/disattiva la selezione di un anno specifico e aggiorna l'etichetta.
     def _toggle_year(self, year: int) -> None:
-        """Attiva/disattiva la selezione di un anno specifico e aggiorna l'etichetta."""
         var = self.year_toggle_vars.get(year)
         if not var:
             return
@@ -1059,16 +1098,16 @@ class BdapGui(BaseTk):
         self.years_label_var.set(years_str)
         self.years_specific_summary_var.set(ui_text.YEARS_SPECIFIC_SUMMARY_TEMPLATE.format(years=years_str))
 
+    #Aggiorna gli anni in base al comune selezionato
     def _refresh_years_for_selected_comune(self) -> None:
-        """Aggiorna gli anni in base al comune selezionato."""
         comune = self.comune_var.get().strip()
         raw_path = self.workspace_var.get().strip()
         workspace_root = Path(raw_path).expanduser() if raw_path else Path("")
         years = self._discover_safe(workspace_root, comune or None)
         self._set_years_options(years)
 
+    #Scopre gli anni in modo sicuro con fallback al livello workspace.
     def _discover_safe(self, workspace_root: Path, comune: str | None = None) -> list[int]:
-        """Scopre gli anni in modo sicuro con fallback al livello workspace."""
         try:
             return self.service.discover_years(workspace_root, comune)
         except Exception:
@@ -1077,8 +1116,8 @@ class BdapGui(BaseTk):
             except Exception:
                 return []
 
+    #Controlla se la combobox dei comuni ha opzioni.
     def _has_discovered_comuni(self) -> bool:
-        """Controlla se la combobox dei comuni ha opzioni."""
         if not self.comune_combo:
             return False
         values = self.comune_combo.cget("values")
@@ -1086,20 +1125,20 @@ class BdapGui(BaseTk):
             values = self.tk.splitlist(values) if values else ()
         return bool(values)
 
+    #Impedisce l'apertura di un dropdown vuoto
     def _on_comune_open_attempt(self, _event=None) -> str | None:
-        """Impedisce l'apertura di un dropdown vuoto."""
         if self._has_discovered_comuni():
             return None
         self.status_var.set(ui_text.STATUS_LOAD_COMUNI_FIRST)
         self.bell()
         return "break"
 
+    #Aggiorna gli anni quando cambia il comune selezionato
     def _on_comune_selected(self, _event=None) -> None:
-        """Aggiorna gli anni quando cambia il comune selezionato."""
         self._refresh_years_for_selected_comune()
 
+    #Costruisce gli argomenti della pipeline dallo stato dell'interfaccia
     def build_args(self):
-        """Costruisce gli argomenti della pipeline dallo stato dell'interfaccia."""
         raw_ws = self.workspace_var.get().strip()
         workspace_root = Path(raw_ws).expanduser() if raw_ws else Path("")
         comune = self.comune_var.get().strip()
@@ -1127,7 +1166,7 @@ class BdapGui(BaseTk):
                 year_to=yt,
                 available_years=tuple(self.available_years),
             )
-        else:  # specific
+        else:  #Anni specifici
             if not self.selected_years:
                 raise ValueError("Seleziona almeno un anno specifico dal menu oppure scegli 'Tutti i presenti'.")
             form = GuiFormData(
@@ -1140,8 +1179,8 @@ class BdapGui(BaseTk):
             )
         return self.service.build_args_from_form(form)
 
+    #Esegue la pipeline in un thread di background
     def run_automation(self) -> None:
-        """Esegue la pipeline in un thread di background."""
         try:
             args = self.build_args()
         except Exception as exc:
@@ -1152,6 +1191,7 @@ class BdapGui(BaseTk):
         self.status_var.set(ui_text.STATUS_RUNNING)
         self.set_progress(0, 1, ui_text.PROGRESS_PREPARING)
 
+        #Esegue la pipeline nel thread secondario e notifica esito o errore alla GUI
         def worker() -> None:
             try:
                 self.service.run_pipeline(
@@ -1168,8 +1208,8 @@ class BdapGui(BaseTk):
 
         threading.Thread(target=worker, daemon=True).start()
 
+    #Mostra il completamento e ripristina lo stato della GUI
     def _on_run_success(self, comune: str, controlli_report=None) -> None:
-        """Mostra il completamento e ripristina lo stato della GUI."""
         self.set_progress(1, 1, ui_text.PROGRESS_DONE)
         self.status_var.set(ui_text.STATUS_DONE)
         message = ui_text.DONE_MESSAGE_TEMPLATE.format(comune=comune)
@@ -1187,16 +1227,16 @@ class BdapGui(BaseTk):
         self._hide_progress()
         self.status_var.set(ui_text.STATUS_READY)
 
+    #Mostra l'errore e ripristina lo stato della GUI
     def _on_run_error(self, message: str) -> None:
-        """Mostra l'errore e ripristina lo stato della GUI."""
         self.status_var.set(ui_text.STATUS_ERROR)
         messagebox.showerror(ui_text.ERROR_TITLE_GENERIC, message)
         self._hide_progress()
         self.status_var.set(ui_text.STATUS_READY)
 
 
+#Avvia la GUI desktop
 def main() -> None:
-    """Start the desktop GUI."""
     app = BdapGui()
     app.mainloop()
 

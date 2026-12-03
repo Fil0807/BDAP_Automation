@@ -1,15 +1,13 @@
-"""Utility per la formattazione dei valori."""
+#Utility per la formattazione dei valori.
 
 from decimal import Decimal
 from typing import Optional
 
 
+#Formatta valori numerici secondo la convenzione italiana (virgola per decimali, punto per migliaia).
+#Se `percent` è True, tratta i valori piccoli (<=1) come percentuali (es. 0.12 diventa 12%).
+#Se `boolean_yes_no` è True, restituisce 'Sì' o 'No' (es. 1 -> 'Sì', 0 -> 'No').
 def format_value_italian(value, percent: bool = False, boolean_yes_no: bool = False):
-    """Formatta valori numerici secondo la convenzione italiana (virgola per decimali, punto per migliaia).
-
-    Se `percent` è True, tratta i valori piccoli (<=1) come percentuali (es. 0.12 diventa 12%).
-    Se `boolean_yes_no` è True, restituisce 'Sì' o 'No' (es. 1 -> 'Sì', 0 -> 'No').
-    """
     if value is None:
         return None
 
@@ -45,10 +43,14 @@ def format_value_italian(value, percent: bool = False, boolean_yes_no: bool = Fa
             num = Decimal(value)
         
         if percent and abs(num) <= 1 and not string_had_percent:
-            # Valori come 0.12 arrivano da Excel come rapporto; 12.0 e simili sono gia' percentuali.
+            #Valori come 0.12 arrivano da Excel come rapporto; 12.0 e simili sono già percentuali.
             num = num * Decimal("100")
 
         formatted = format(num, '.2f')
+        sign = ""
+        if formatted.startswith('-'):
+            sign = "-"
+            formatted = formatted[1:]
         parts = formatted.split('.')
         if len(parts) == 2:
             integer_part = parts[0]
@@ -57,17 +59,17 @@ def format_value_italian(value, percent: bool = False, boolean_yes_no: bool = Fa
                 reverse = integer_part[::-1]
                 grouped = '.'.join([reverse[i:i+3] for i in range(0, len(reverse), 3)])
                 integer_part = grouped[::-1]
-            result = f"{integer_part},{decimal_part}"
+            result = f"{sign}{integer_part},{decimal_part}"
             if percent:
                 result = f"{result}%"
             return result
-        return formatted
+        return f"{sign}{formatted}"
     except (ValueError, TypeError):
         return value
 
 
+#Converte un valore in `Decimal`, gestendo anche il formato numerico italiano.
 def coerce_numeric(value: object) -> Optional[Decimal]:
-    """Converte un valore in `Decimal`, gestendo anche il formato numerico italiano."""
     if value is None:
         return None
     if isinstance(value, (int, float, Decimal)):

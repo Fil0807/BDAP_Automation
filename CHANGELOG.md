@@ -9,6 +9,7 @@
 | **v0.2.0 / v0.3.1** | *Stessi fogli di v0* | **ANALISI CONTABILE:** Aggiunte righe (10 nuove voci contabili). | Inserimento delle voci per spese legali, avvocatura e fondo perequativo TARI. |
 | **v0.4.0** | Aggiunto **`Piano Indicatori`** | **Piano Indicatori:** 32 righe, 11 colonne.<br>**FCDE:** Esteso a 10 colonne (supporto anni fino al 2026). | Introduzione del foglio dedicato al monitoraggio degli indicatori sintetici BDAP. |
 | **v0.4.1 -> v0.4.3** | **`ANAGRAFICA`**<br>`FCDE`<br>`ANALISI CONTABILE`<br>`Piano Indicatori`<br>`CONTROLLI-POST`<br>`MAPPATURE_BDAP` | **ANAGRAFICA:** 28 righe, 8 colonne.<br>**FCDE:** Esteso a **9 righe**.<br>*(Eliminati definitivamente `CONCLUSIONI` e `VERIFICA QUESTIONARI`)* | Introduzione del foglio anagrafica istituzionale; revisione formule e percentuali FCDE. |
+| **v1.0.0 -> v1.1.0** | *Stessi fogli di v0.4.3* | **ANALISI CONTABILE:** Aggiornata fonte dati in `K24`. | Impostata fonte dati `SdA-Questionario debiti fuori bilancio` su `K24`; salvataggio numerico nativo per Parte disponibile (riga 19). |
 
 <br><br><br>
 
@@ -214,6 +215,29 @@ Versione iniziale del repository, derivata dal lavoro di stage (*Stage_Locatelli
 
 ### BDAP_Automation v1.0.0
 * Modifica di allineamento documentale e testuale: Corretti file e stringhe riportanti la versione del programma e aggiornati alle 1.0.0
+
+<br>
+<br>
+
+### BDAP_Automation v1.1.0
+* Obiettivo: Risoluzione delle segnalazioni su rendiconti, questionari, FCDE e Controlli Post
+
+* **Gestione nomi e contenuti fogli:**
+  * Estese `resolve_sheet_by_contains_or_idx`, `resolve_bdap_sheet` e `_find_sheet_by_name_contains` per supportare liste di sottostringhe in `sheet_name_contains` dando priorità al prefisso numerico logico del foglio BDAP, mantenendo l'indice numerico (`sheet_idx`) solo come fallback.
+  * Aggiunto `sheet_name_contains` alle mappature dei rendiconti in `default_mappings.py`, risolvendo gli slittamenti di foglio su `ANALISI CONTABILE` e `FCDE`.
+* **Riconoscimento Automatico File Originali BDAP / ConTe:**
+  * In `cli_discovery.py` esclusi i file indicatori dalla selezione dei rendiconti BDAP e assegnata priorità alta ai file `rend_sdb`, consentendo l'uso diretto dei file scaricati senza rinomina manuale.
+  * In `automation_indicatori.py` ristretto il matching degli indicatori per prevenire falsi positivi.
+  * Risolto il conflitto tra Questionario Consuntivo e Questionario Debiti Fuori Bilancio (DBF):
+    * Esclusione esplicita dei file DBF e `Controlli Post` dalla ricerca del Questionario Consuntivo.
+    * Corretto il fallback sul Questionario Consuntivo affinché legga il valore effettivo `Sì`/`No` anziché restituire sempre `"No"`.
+* **Correzioni Contabili, Controlli Post e Template (`value_resolver.py`, `value_formatter.py`, `cli_pipeline.py`, `service.py`, `Template_Analisi.xlsx`):**
+  * **Fondo contenzioso** impedito che celle vuote di righe intestazione vengano convertite in `0.0`, assicurando l'estrazione corretta dei valori.
+  * **Parte disponibile negativa :** corretta la funzione per la gestione del segno `-` e salvataggio della riga come valore numerico Excel nativo per garantire il corretto funzionamento delle formule collegate in `FCDE`.
+* **Ottimizzazione Metodo di Lettura/Scrittura:**
+  * **Gestione fasi lettura e scrittura:** `run_pipeline` apre `wb_master` una sola volta, lo passa in memoria a tutte le fasi della pipeline ed esegue il salvataggio una sola volta al termine.
+  * **Cache condivisa dei workbook e della scoperta file :** ogni rendiconto viene aperto una sola volta per anno e condiviso tra `FCDE` e `ANALISI CONTABILE`.
+  * **Ottimizzazione scansioni:** Eliminate le fasi di lettura/scrittura dentro i cicli e saltate le righe vuote.
 
 <br>
 <br>

@@ -1,26 +1,26 @@
-"""Utility per normalizzazione e confronto del testo."""
+#Utility per normalizzazione e confronto del testo.
 
 import re
 from typing import Optional
 from difflib import SequenceMatcher
 
 
+#Normalizza testo libero per un matching più robusto delle etichette.
 def normalize_text(value: object) -> str:
-    """Normalizza testo libero per un matching più robusto delle etichette."""
     if value is None:
         return ""
     return re.sub(r"[^a-z0-9]", "", str(value).strip().lower())
 
 
+#Estrae i token (parole) dal testo.
 def tokenize_text(value: object) -> list[str]:
-    """Estrae i token (parole) dal testo."""
     if value is None:
         return []
     return [token for token in re.findall(r"[a-z0-9]+", str(value).lower()) if token]
 
 
+#Normalizza una stringa o lista di stringhe in una lista di opzioni testuali.
 def text_options(value: object) -> list[str]:
-    """Normalizza una stringa o lista di stringhe in una lista di opzioni testuali."""
     if isinstance(value, str):
         text = value.strip()
         return [text] if text else []
@@ -29,14 +29,14 @@ def text_options(value: object) -> list[str]:
     return []
 
 
+#Estrae il primo testo utile da una stringa o lista di stringhe.
 def first_text_option(value: object) -> Optional[str]:
-    """Estrae il primo testo utile da una stringa o lista di stringhe."""
     options = text_options(value)
     return options[0] if options else None
 
 
+#Calcola la similarità tra due etichette (0.0 - 1.0).
 def label_match_score(target_label: str, candidate_label: str) -> float:
-    """Calcola la similarità tra due etichette (0.0 - 1.0)."""
     target_norm = normalize_text(target_label)
     candidate_norm = normalize_text(candidate_label)
     if not target_norm or not candidate_norm:
@@ -69,12 +69,10 @@ def label_match_score(target_label: str, candidate_label: str) -> float:
     return min(1.0, max(seq_ratio, token_overlap) + contains_bonus)
 
 
+#Interpreta un valore come booleano da rappresentazioni testuali/numeriche comuni.
+#Replica il parsing permissivo usato nel codice di automazione: accetta
+#booleani, stringhe numeriche e diversi token locali per sì/no.
 def parse_bool_flag(raw: object, default: bool = False) -> bool:
-    """Interpreta un valore come booleano da rappresentazioni testuali/numeriche comuni.
-
-    Replica il parsing permissivo usato nel codice di automazione: accetta
-    booleani, stringhe numeriche e diversi token locali per sì/no.
-    """
     if raw is None:
         return default
     if isinstance(raw, bool):
@@ -87,8 +85,8 @@ def parse_bool_flag(raw: object, default: bool = False) -> bool:
     return default
 
 
+#Converte un valore grezzo in `int`, ricorrendo al `default` per valori None o non validi.
 def _coerce_int_or_default(raw: object, default: int) -> int:
-    """Converte un valore grezzo in `int`, ricorrendo al `default` per valori None o non validi."""
     if raw is None:
         return default
     if isinstance(raw, bool):
@@ -106,8 +104,8 @@ def _coerce_int_or_default(raw: object, default: int) -> int:
         return default
 
 
+#Coerce un valore in un anno intero se ha l'aspetto di un anno (1900-2100).
 def _coerce_year_value(value: object) -> Optional[int]:
-    """Coerce un valore in un anno intero se ha l'aspetto di un anno (1900-2100)."""
     if value is None or isinstance(value, bool):
         return None
     text = str(value).strip()
@@ -120,8 +118,8 @@ def _coerce_year_value(value: object) -> Optional[int]:
     return None
 
 
+#Analizza anni in formati più permissivi usati nelle intestazioni dei questionari.
 def _coerce_year_value_importocassa(value: object) -> Optional[int]:
-    """Analizza anni in formati più permissivi usati nelle intestazioni dei questionari."""
     strict = _coerce_year_value(value)
     if strict is not None:
         return strict
